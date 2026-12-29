@@ -21,3 +21,10 @@ create policy "alterar os proprios itens" on public.itens
   for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 create policy "apagar os proprios itens" on public.itens
   for delete to authenticated using ((select auth.uid()) = user_id);
+
+-- Chamada uma vez por dia pelo GitHub para o projeto grátis não pausar. Não lê nem altera dados.
+create or replace function public.acordado() returns timestamptz
+  language sql stable security invoker set search_path = ''
+  as $$ select pg_catalog.now() $$;
+revoke all on function public.acordado() from public;
+grant execute on function public.acordado() to anon, authenticated;

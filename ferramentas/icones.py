@@ -47,7 +47,7 @@ with sync_playwright() as p:
         ims = [Image.open(io.BytesIO(png(svg((mini if n < 48 else cheio)(*cores), f, 96 if n < 48 else 112, n), n))).convert('RGBA') for n in (16, 32, 48, 256)]
         ims[-1].save(os.path.join(pasta, 'favicon.ico'), sizes=[i.size for i in ims], append_images=ims[:-1])
         with abre('app.webmanifest', 'w') as a:
-            json.dump({'id': '/controle-de-gastos/', 'name': 'Fechou', 'short_name': 'Fechou', 'description': 'Controle de gastos por mês, com contas e dívidas.', 'lang': 'pt-BR',
-                       'start_url': '/controle-de-gastos/', 'scope': '/controle-de-gastos/', 'display': 'standalone', 'background_color': fundo_app, 'theme_color': fundo_app,
+            json.dump({'name': 'Fechou', 'short_name': 'Fechou', 'description': 'Controle de gastos por mês, com contas e dívidas.', 'lang': 'pt-BR',
+                       'start_url': '../../', 'scope': '../../', 'display': 'standalone', 'background_color': fundo_app, 'theme_color': fundo_app,
                        'icons': [{'src': '192.png', 'sizes': '192x192', 'type': 'image/png'}, {'src': '512.png', 'sizes': '512x512', 'type': 'image/png'}, {'src': 'mascara-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'}]}, a, ensure_ascii=False, indent=2)
     navegador.close()

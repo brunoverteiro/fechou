@@ -2,7 +2,7 @@
 
 Controle de gastos por mês e categoria, com contas recorrentes, parcelas e dívidas.
 
-Site: https://brunoverteiro.github.io/controle-de-gastos/
+Site: https://brunoverteiro.github.io/fechou/
 
 ## O que tem
 
@@ -35,4 +35,4 @@ npm run dev
 | `public/icones` | Ícone de cada tema, gerado por `ferramentas/icones.py` |
 | `supabase.sql` | Tabela e regras de acesso do banco |
 
-Cada envio para a `main` monta e publica o site pelo GitHub Actions.
+Cada envio para a `main` monta e publica o site pelo GitHub Actions. Outra tarefa consulta o banco uma vez por dia, para o projeto grátis do Supabase não pausar.

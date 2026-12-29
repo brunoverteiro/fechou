@@ -1,11 +1,10 @@
 {
-  "id": "/controle-de-gastos/",
   "name": "Fechou",
   "short_name": "Fechou",
   "description": "Controle de gastos por mês, com contas e dívidas.",
   "lang": "pt-BR",
-  "start_url": "/controle-de-gastos/",
-  "scope": "/controle-de-gastos/",
+  "start_url": "../../",
+  "scope": "../../",
   "display": "standalone",
   "background_color": "#f1f3f7",
   "theme_color": "#f1f3f7",

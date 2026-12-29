@@ -1,0 +1,23 @@
+# Visita diária ao Supabase para o projeto grátis não pausar por inatividade (pausa após 7 dias parado).
+# Não precisa de segredo: usa a chave publicável, a mesma que o site já usa.
+name: Manter banco ativo
+
+on:
+  schedule:
+    - cron: '43 10 * * *' # todo dia, 07:43 em Brasília
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  visita:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Consultar o banco
+        run: |
+          URL=$(grep -o 'https://[a-z0-9]*\.supabase\.co' src/lib/supabase.js | head -n 1)
+          CHAVE=$(grep -o 'sb_publishable_[A-Za-z0-9_-]*' src/lib/supabase.js | head -n 1)
+          if [ -z "$URL" ] || [ -z "$CHAVE" ]; then echo "::error::Não achei o endereço ou a chave em src/lib/supabase.js"; exit 1; fi
+          curl -sS --fail --retry 3 --retry-delay 20 -X POST "$URL/rest/v1/rpc/acordado" -H "apikey: $CHAVE" -H 'Content-Type: application/json' -d '{}'

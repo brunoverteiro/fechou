@@ -2,8 +2,8 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
-// base = nome do repositório, porque o GitHub Pages publica em /controle-de-gastos/
+// caminhos relativos: o site funciona com qualquer nome de repositório
 export default defineConfig({
-  base: '/controle-de-gastos/',
+  base: './',
   plugins: [react(), tailwindcss()],
 })
