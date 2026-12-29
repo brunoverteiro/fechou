@@ -1,9 +1,9 @@
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, House, Moon, Plus, ReceiptText, Settings, Sun, WalletCards } from 'lucide-react'
 import { supabase } from './lib/supabase'
 import { chaveCopia, useDados, useSessao, useTela, useTema } from './lib/ganchos'
 import { montarVisao } from './lib/contas'
-import { maiuscula, mesAtual, nomeMes, somaMes } from './lib/dinheiro'
+import { hoje, maiuscula, mesAtual, nomeMes, somaMes } from './lib/dinheiro'
 import { Contexto } from './partes/contexto'
 import { Logo } from './partes/Marca'
 import FolhaLancar from './partes/FolhaLancar'
@@ -30,13 +30,30 @@ export default function App() {
 
 function Painel({ usuario, demo = false, tema, aoSairDaDemo, verExemplo }) {
   const { itens, gravar, ler, semConexao } = useDados(demo ? null : usuario.id)
-  const visao = useMemo(() => montarVisao(itens || {}), [itens])
+  const [dia, setDia] = useState(hoje)
+  const visao = useMemo(() => montarVisao(itens || {}), [itens, dia]) // o dia muda o que está vencido e o mês atual
   const [tela, irPara] = useTela()
   const [mes, setMes] = useState(mesAtual)
   const [folha, setFolha] = useState(null)
   const [filtroCat, setFiltroCat] = useState('')
   const [aviso, setAviso] = useState(null)
   const relogio = useRef(0)
+  const jaUsado = useRef(null)
+
+  // app aberto na virada do dia: atualiza as datas e acompanha a troca de mês
+  useEffect(() => {
+    const conferir = () => {
+      if (document.hidden || hoje() === dia) return
+      setMes((m) => (m === dia.slice(0, 7) ? mesAtual() : m))
+      setDia(hoje())
+    }
+    const t = setInterval(conferir, 60000)
+    document.addEventListener('visibilitychange', conferir)
+    return () => {
+      clearInterval(t)
+      document.removeEventListener('visibilitychange', conferir)
+    }
+  }, [dia])
 
   const avisar = useCallback((texto, desfazer) => {
     clearTimeout(relogio.current)
@@ -45,6 +62,8 @@ function Painel({ usuario, demo = false, tema, aoSairDaDemo, verExemplo }) {
   }, [])
 
   const salvar = useCallback(async ({ ch, msg }) => {
+    if (jaUsado.current === itens) return // toque duplo: a tela ainda não mudou desde a última gravação
+    jaUsado.current = itens
     try {
       const antes = await gravar(ch)
       avisar(msg, async () => {
@@ -53,7 +72,7 @@ function Painel({ usuario, demo = false, tema, aoSairDaDemo, verExemplo }) {
     } catch {
       avisar('Não salvou. Confira a internet e tente de novo.')
     }
-  }, [gravar, avisar])
+  }, [gravar, avisar, itens])
 
   const ir = (t) => { setFiltroCat(''); irPara(t) }
   const verCategoria = (id) => { setFiltroCat(id); if (id) irPara('extrato') }

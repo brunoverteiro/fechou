@@ -9,6 +9,7 @@ export const PAGAMENTOS = ['Pix', 'Crédito', 'Débito', 'Dinheiro', 'Boleto']
 export default function FolhaLancar({ item, inicial = {}, aoFechar }) {
   const { visao, itens, mes, setMes, salvar } = useApp()
   const fixa = item?.kind === 'fix'
+  const deDivida = !!item?.debt // pagamento de dívida: tipo e categoria não mudam
   const [f, setF] = useState(() => ({
     type: item?.type || inicial.type || 'out', cents: item?.cents || 0, cat: item?.cat || '', desc: item?.desc || '', pay: item?.pay || 'Pix',
     data: item?.date || (mes === mesAtual() ? hoje() : `${mes}-01`), repete: inicial.repete || 'uma', vezes: '2',
@@ -35,11 +36,11 @@ export default function FolhaLancar({ item, inicial = {}, aoFechar }) {
   }
 
   return (
-    <Folha titulo={!item ? 'Lançar' : fixa ? 'Editar conta mensal' : item.type === 'in' ? 'Editar receita' : 'Editar gasto'} aoFechar={aoFechar}>
+    <Folha titulo={!item ? 'Lançar' : fixa ? 'Editar conta mensal' : deDivida ? 'Editar pagamento' : item.type === 'in' ? 'Editar receita' : 'Editar gasto'} aoFechar={aoFechar}>
       <form className="grid gap-5" noValidate onSubmit={(e) => { e.preventDefault(); gravar(false) }}>
-        <Abas nome="Tipo" opcoes={[['out', 'Gasto'], ['in', 'Receita']]} valor={f.type} aoMudar={(type) => muda({ type, cat: '' })} />
+        {!deDivida && <Abas nome="Tipo" opcoes={[['out', 'Gasto'], ['in', 'Receita']]} valor={f.type} aoMudar={(type) => muda({ type, cat: '' })} />}
         <CampoValor rotulo={f.repete === 'parcelado' ? 'Valor total da compra' : 'Valor em reais'} grande valor={f.cents} aoMudar={(cents) => muda({ cents })} autoFocus={!item} id="valor" />
-        <fieldset>
+        {!deDivida && <fieldset>
           <legend className="mb-2 text-[15px] font-medium">Categoria</legend>
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
             {cats.map((c) => (
@@ -49,7 +50,7 @@ export default function FolhaLancar({ item, inicial = {}, aoFechar }) {
               </button>
             ))}
           </div>
-        </fieldset>
+        </fieldset>}
         <Campo rotulo="Descrição (opcional)" value={f.desc} onChange={(e) => muda({ desc: e.target.value })} maxLength={80} autoComplete="off" placeholder="Ex.: compra da semana" id="descricao" />
         <div className="grid grid-cols-2 gap-3">
           <Campo rotulo="Data" type="date" value={f.data} onChange={(e) => muda({ data: e.target.value })} id="data" />
