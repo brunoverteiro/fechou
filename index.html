@@ -48,6 +48,21 @@ h1{font-size:clamp(20px,6.2vw,40px);line-height:1.05;letter-spacing:-.02em;flex:
 <div id="note" role="status" hidden><span id="noteTxt"></span><button id="noteBtn" hidden></button></div>
 
 <style>
+body.out :is(main,#tabs,#add,header .ic){display:none}
+#auth{max-width:460px;margin:8px auto 40px;padding-inline:16px}
+#auth .panel{display:grid;gap:16px;padding-bottom:24px}
+#auth .lks{display:flex;flex-wrap:wrap;gap:4px 18px}
+</style>
+<div id="auth" hidden><form class="panel" id="af" novalidate>
+  <h2 id="aT">Entrar</h2>
+  <label class="fl" id="aEb"><span>E-mail</span><input id="aE" type="email" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false"></label>
+  <label class="fl" id="aPb"><span id="aPl">Senha</span><input id="aP" type="password" autocomplete="current-password"></label>
+  <p id="aMsg" role="status" hidden></p>
+  <button class="main" id="aGo">Entrar</button>
+  <div class="lks"><button type="button" class="lk" data-mode="up">Criar conta</button><button type="button" class="lk" data-mode="in">Já tenho conta</button><button type="button" class="lk" data-mode="lost">Esqueci a senha</button></div>
+</form></div>
+
+<style>
 #tabs{max-width:1160px;margin:0 auto 14px;padding-inline:16px}
 #tabs .seg{grid-auto-columns:auto;background:var(--panel)}
 @media(min-width:860px){#tabs{display:none}}
@@ -291,6 +306,7 @@ fieldset{border:0;margin:0;padding:0}fieldset>legend{padding:0;margin-bottom:6px
     <div><h2>Receitas</h2><div id="cIn"></div><div class="addc"><input id="newIn" maxlength="30" placeholder="Nova categoria" aria-label="Nova categoria de receita"><button class="ghost" id="addIn">Criar</button></div></div>
     <div class="acts"><h2>Backup</h2><p class="small mut" id="where"></p>
       <button class="ghost" id="csv">Baixar planilha (CSV)</button><button class="ghost" id="bk">Baixar backup</button><button class="ghost" id="rs">Restaurar backup</button><input type="file" id="file" accept=".json,application/json" hidden></div>
+    <button class="ghost" id="bye" hidden>Sair da conta</button>
   </div>
 </dialog>
 <div id="toast" role="status" hidden><span id="toastT"></span><button id="undo">Desfazer</button></div>
@@ -325,7 +341,9 @@ const DEF=[
 
 /* ---------- onde os dados ficam ----------
    Publicado no Claude: banco privado de quem abre a página.
-   No GitHub Pages ou aberto do arquivo: localStorage deste navegador. */
+   No GitHub Pages: na conta do Supabase, com login. Sem configurar SUPA, fica no localStorage.
+   A chave publicável pode ficar no código: quem protege os dados são as regras da tabela (supabase.sql). */
+const SUPA={url:'https://jiiqkjklopntszvhakzn.supabase.co',key:'sb_publishable_-0MWxa3etJg8MTQoMu06cw_LD4gep1N'};
 const KEY='controle-de-gastos-v1';
 let data={};            // id -> documento
 let store=null, real=null, dl=null, ready=false, demo=false;
@@ -350,6 +368,30 @@ const dbStore=col=>({start(){
     const ids=Object.keys(ch);
     for(let i=0;i<ids.length;i+=6)await Promise.all(ids.slice(i,i+6).map(id=>ch[id]?col.doc(id).set(ch[id]):col.doc(id).delete()))}});
 
+const supaStore=uid=>({w:0,ck:KEY+':'+uid,
+  keep(){try{localStorage.setItem(this.ck,JSON.stringify(this.d))}catch{}},
+  start(){try{const c=JSON.parse(localStorage.getItem(this.ck));if(c){this.d=c;if(!demo)setData(c)}}catch{}return this.pull()},
+  async pull(){
+    const w=this.w,d={};
+    for(let i=0;;i+=1000){
+      const {data:rows,error}=await sb.from('itens').select('id,doc').order('id').range(i,i+999);
+      if(me!==uid)return;
+      if(error){if(!demo)note(this.d?'Sem conexão. Mostrando o que foi aberto da última vez.':'Não consegui abrir seus lançamentos. Confira a internet.','Tentar de novo',()=>{note();this.pull()});return}
+      for(const x of rows)d[x.id]=x.doc;
+      if(rows.length<1000)break}
+    if(w!==this.w)return this.pull();          // algo foi salvo durante a leitura: lê de novo
+    this.at=Date.now();this.d=d;this.keep();if(!demo){setData(d);if(/^(Sem conexão|Não consegui)/.test($('noteTxt').textContent))note()}
+    return true},
+  mix(ch){const d={...this.d};for(const id in ch)ch[id]?d[id]=ch[id]:delete d[id];this.d=d;if(!demo)setData(d)},
+  async apply(ch){
+    const was={},up=[],del=[];
+    for(const id in ch){was[id]=this.d?.[id]||null;ch[id]?up.push({user_id:uid,id,doc:ch[id]}):del.push(id)}
+    this.w++;this.mix(ch);                      // mostra na hora e desfaz se o servidor recusar
+    let err=null;
+    for(let i=0;i<up.length&&!err;i+=500)err=(await sb.from('itens').upsert(up.slice(i,i+500),{onConflict:'user_id,id'})).error;
+    for(let i=0;i<del.length&&!err;i+=100)err=(await sb.from('itens').delete().in('id',del.slice(i,i+100))).error;
+    this.w++;if(err){this.mix(was);throw err}this.keep()}});
+
 const note=(t,b,fn)=>{$('note').hidden=!t;$('noteTxt').textContent=t||'';$('noteBtn').hidden=!b;$('noteBtn').textContent=b||'';$('noteBtn').onclick=fn||null};
 
 /* grava mudanças e oferece desfazer. ch = {id: documento novo ou null para apagar} */
@@ -360,6 +402,51 @@ async function commit(ch,msg,quiet){
   if(!quiet)toast(msg,()=>commit(was,'Desfeito',true).then(()=>toast('Desfeito')));
   return true}
 function toast(msg,undo){clearTimeout(tT);$('toastT').textContent=msg;$('undo').hidden=!undo;$('undo').onclick=undo||null;$('toast').hidden=false;tT=setTimeout(()=>$('toast').hidden=true,undo?7000:4000)}
+
+/* ---------- login (Supabase) ---------- */
+let sb=null,me=null,mail='',locked=false,mode='in';
+const here=()=>location.origin+location.pathname;
+const AERR={invalid_credentials:'E-mail ou senha incorretos.',email_not_confirmed:'Falta confirmar o e-mail. Abra o link que enviamos para você.',user_already_exists:'Já existe uma conta com este e-mail. Toque em Já tenho conta.',email_exists:'Já existe uma conta com este e-mail. Toque em Já tenho conta.',weak_password:'Senha fraca. Use pelo menos 8 caracteres.',same_password:'Escolha uma senha diferente da atual.',signup_disabled:'O cadastro de novas contas está fechado.',email_address_invalid:'Confira o e-mail digitado.',over_email_send_rate_limit:'Muitos e-mails enviados. Tente de novo daqui a uma hora.',over_request_rate_limit:'Muitas tentativas. Espere alguns minutos.'};
+const aSay=(t,bad)=>{$('aMsg').hidden=!t;$('aMsg').textContent=t||'';$('aMsg').className=bad?'over':''};
+function showAuth(m,msg){locked=true;mode=m;document.body.classList.add('out');$('auth').hidden=false;$('toast').hidden=true;
+  const up=m==='up',nw=m==='new',lost=m==='lost';
+  $('aT').textContent=up?'Criar conta':nw?'Nova senha':lost?'Recuperar senha':'Entrar';$('aGo').textContent=up?'Criar conta':nw?'Salvar senha':lost?'Enviar link':'Entrar';
+  $('aEb').hidden=nw;$('aPb').hidden=lost;$('aPl').textContent=up||nw?'Senha (8 caracteres ou mais)':'Senha';$('aP').autocomplete=up||nw?'new-password':'current-password';$('aP').value='';
+  document.querySelectorAll('#af [data-mode]').forEach(b=>b.hidden=nw||b.dataset.mode===m);aSay(msg);render()}
+function enter(u){
+  if(me===u.id&&!locked)return;
+  me=u.id;mail=u.email||'';locked=false;mode='in';document.body.classList.remove('out');$('auth').hidden=true;$('aP').value='';
+  ready=false;data={};render();store=real=supaStore(me);
+  store.start().then(ok=>{                      // leva o que estava salvo só neste navegador
+    let old={};try{old=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
+    const ids=Object.keys(old),mine=real;if(!ok||!ids.length||demo)return;
+    note(`Há ${ids.length} ${ids.length===1?'item salvo':'itens salvos'} só neste navegador.`,'Enviar para a conta',async()=>{
+      if(store!==mine)return;const ch={};for(const id of ids)if(!data[id])ch[id]=old[id];
+      if(await commit(ch,'',true)){localStorage.removeItem(KEY);note();toast('Pronto. Agora está tudo na sua conta.')}})})}
+function leave(){if(me)try{localStorage.removeItem(KEY+':'+me)}catch{}
+  me=null;mail='';demo=false;store=real=null;data={};ready=false;note();document.querySelectorAll('dialog[open]').forEach(d=>d.close());showAuth('in')}
+function startSupa(){
+  const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js';s.integrity='sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV';s.crossOrigin='anonymous';
+  s.onerror=()=>{s.remove();note('Não consegui carregar o login. Confira a internet.','Tentar de novo',()=>{note();startSupa()})};
+  s.onload=()=>{sb=window.supabase.createClient(SUPA.url,SUPA.key);
+    sb.auth.onAuthStateChange((ev,ses)=>setTimeout(()=>{   // fora do callback, como a biblioteca pede
+      if(ev==='PASSWORD_RECOVERY')return showAuth('new');
+      if(mode==='new'&&locked)return;
+      if(ses)enter(ses.user);else if(me||$('auth').hidden)leave()},0))};
+  document.head.append(s)}
+async function sendAuth(){
+  const email=$('aE').value.trim(),password=$('aP').value,m=mode;
+  if(m!=='new'&&!/^\S+@\S+\.\S+$/.test(email))return aSay('Digite seu e-mail.',true);
+  if(m!=='lost'&&!password)return aSay('Digite a senha.',true);
+  if((m==='up'||m==='new')&&password.length<8)return aSay('Use pelo menos 8 caracteres na senha.',true);
+  if(!sb)return aSay('O login ainda está carregando. Tente de novo.',true);
+  $('aGo').disabled=true;aSay('Só um momento…');
+  const {data:d,error}=await(m==='in'?sb.auth.signInWithPassword({email,password}):m==='up'?sb.auth.signUp({email,password,options:{emailRedirectTo:here()}}):m==='lost'?sb.auth.resetPasswordForEmail(email,{redirectTo:here()}):sb.auth.updateUser({password}));
+  $('aGo').disabled=false;
+  if(error)return aSay(AERR[error.code]||(error.status?'Não deu certo. Tente de novo.':'Sem conexão com o servidor. Confira a internet.'),true);
+  if(m==='lost')return showAuth('in','Se este e-mail tiver conta, o link para criar outra senha chega em instantes.');
+  if(m==='new'){mode='in';return enter(d.user)}
+  if(m==='up'&&!d.session)return d.user?.identities?.length===0?aSay(AERR.email_exists,true):showAuth('in',`Enviamos um link para ${email}. Abra para confirmar a conta e depois entre.`)}
 
 /* ---------- consultas ---------- */
 let S={tab:'res',m:today().slice(0,7),show:'all',q:'',cat:''};
@@ -396,7 +483,7 @@ const catName=id=>cats[id]?.name||'Sem categoria';
 
 /* ---------- tela ---------- */
 function render(){
-  index();
+  index();if(locked){$('month').textContent='Controle de gastos';return}
   const m=S.m,now=today(),cur=now.slice(0,7),all=itemsOf(m),inn=sum(all,'in'),out=sum(all,'out'),left=inn-out;
   $('month').textContent=cap(mName(m))+' '+m.slice(0,4);
   const only=!inn&&out>0;   // só gastos lançados: ainda não dá para falar em sobra
@@ -651,13 +738,16 @@ $('f').onchange=e=>{if(e.target.name==='type')chips('');if(e.target.name==='rep'
 $('f').onsubmit=e=>{e.preventDefault();act(e.submitter?.dataset.act||$('acts').querySelector('[data-act]').dataset.act)};
 $('acts').onclick=e=>{const k=e.target.dataset.act;if(k&&k[0]==='d')act(k)};
 document.querySelectorAll('dialog').forEach(d=>d.onclick=e=>{if(e.target===d||e.target.closest('[data-close]'))d.close()});
-$('openCfg').onclick=()=>{if(!ready)return;drawCfg();$('where').textContent=demo?'Você está no exemplo. O backup sai com os dados de exemplo.':window.claude?'Seus lançamentos ficam na sua conta e só você os vê.':'Seus lançamentos ficam só neste navegador. Baixe um backup de vez em quando.';$('cfg').showModal()};
+$('openCfg').onclick=()=>{if(!ready)return;drawCfg();$('bye').hidden=!me||demo;$('where').textContent=demo?'Você está no exemplo. O backup sai com os dados de exemplo.':me?`Conta: ${mail}. Seus lançamentos ficam nela e só você os vê.`:window.claude?'Seus lançamentos ficam na sua conta e só você os vê.':'Seus lançamentos ficam só neste navegador. Baixe um backup de vez em quando.';$('cfg').showModal()};
 $('cfg').addEventListener('input',e=>{if(e.target.dataset.f==='limit')mask(e.target)});
 $('cfg').addEventListener('change',async e=>{const f=e.target.dataset.f,id=e.target.closest('[data-c]')?.dataset.c;if(!f)return;
   const v=f==='limit'?cents(e.target.value):e.target.value.trim();if(f==='name'&&!v){e.target.value=cats[id].name;return}
   say(await saveCat(id,{[f]:v})?`${cats[id].name}: salvo.`:'Não salvou. Tente de novo.')});
 $('cfg').addEventListener('click',async e=>{const b=e.target.closest('[data-off]');if(!b)return;const id=b.closest('[data-c]').dataset.c,n=cats[id].name;
   if(await saveCat(id,{off:true})){drawCfg();$('cfgMsg').innerHTML=`${esc(n)} removida. O que já foi lançado nela continua. <button id="back" style="text-decoration:underline;font-weight:700;min-height:44px">Trazer de volta</button>`;$('back').onclick=async()=>{await saveCat(id,{off:false});drawCfg();say(`${n} voltou.`)};$('cfgMsg').scrollIntoView({block:'center'})}});
+$('af').onsubmit=e=>{e.preventDefault();sendAuth()};$('af').onclick=e=>{const m=e.target.dataset.mode;if(m)showAuth(m)};
+$('bye').onclick=async()=>{$('cfg').close();await sb.auth.signOut({scope:'local'});if(me)leave()};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me&&!demo&&real?.pull&&Date.now()-(real.at||0)>5000)real.pull()});
 $('addOut').onclick=()=>newCat('out');$('addIn').onclick=()=>newCat('in');
 $('csv').onclick=()=>saveFile('gastos.csv',csvText());
 $('bk').onclick=()=>saveFile('backup-gastos-'+today()+'.json',JSON.stringify({app:KEY,data}));
@@ -671,6 +761,7 @@ const snap=()=>hot?.snapshot?.(()=>({S,demo,form:$('dlg').open?{id:E?.id||'',typ
   debt:$('ddl').open?{id:G?.id||'',v:['dn','dt','d0','dp','dd'].map(i=>$(i).value)}:null,pay:$('pdl').open?{id:P.id,v:$('pv').value,d:pSet?$('pd').value:'',p:$('pp').value,q:$('pq').checked}:null}));
 async function boot(h){
   if(h?.S){S={...S,...h.S};$('q').value=S.q;document.querySelector(`[name=tab][value="${S.tab}"]`).checked=true;document.querySelector(`[name=show][value="${S.show}"]`).checked=true}
+  if(!window.claude?.use&&SUPA.url){locked=true;document.body.classList.add('out');render();return startSupa()}
   render();
   if(!window.claude?.use)store=localStore();
   else{
