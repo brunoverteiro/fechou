@@ -1,0 +1,126 @@
+import { ChevronDown, Pencil, Plus } from 'lucide-react'
+import { alternarPaga, pagarDivida } from '../lib/acoes'
+import { estaPaga, soma } from '../lib/contas'
+import { dataBR, diaDe, hoje, mesAtual, mesEAno, moeda, nomeMes } from '../lib/dinheiro'
+import { useApp } from '../partes/contexto'
+import { Atalho, Barra, Botao, Cartao, Marcar, Selo, Titulo, Vazio } from '../partes/ui'
+
+const Adicionar = (p) => <Atalho className="inline-flex items-center gap-1" {...p}><Plus size={18} />Adicionar</Atalho>
+
+function Mensais() {
+  const { visao, itens, mes, abrir, salvar } = useApp()
+  const contas = visao.doMes(mes).filter((x) => x.kind === 'fix' && x.type === 'out').sort((a, b) => a.date.localeCompare(b.date))
+  const pagas = contas.filter((x) => estaPaga(x, mes))
+  const nova = () => abrir({ tipo: 'lancar', inicial: { type: 'out', repete: 'mensal' } })
+  return (
+    <Cartao>
+      <Titulo acao={<Adicionar onClick={nova} id="nova-mensal" />}>Contas de todo mês</Titulo>
+      {contas.length === 0 ? <Vazio titulo="Nenhuma conta mensal" texto="Cadastre aluguel, internet ou assinatura uma vez. A conta aparece todo mês para você marcar como paga." /> : (
+        <>
+          <Barra parte={soma(pagas, 'out') / soma(contas, 'out')} cor="var(--bom)" />
+          <p className="mt-2 mb-3 text-sm text-fraco">{moeda(soma(pagas, 'out'))} pagos de {moeda(soma(contas, 'out'))} em {nomeMes(mes)}</p>
+          <ul>
+            {contas.map((x) => {
+              const c = visao.categoria(x.cat)
+              const paga = estaPaga(x, mes)
+              const venceu = !paga && x.date < hoje() && mes === mesAtual()
+              return (
+                <li key={x.id} className="flex items-center gap-1">
+                  <button type="button" onClick={() => abrir({ tipo: 'lancar', item: x })} className="-ml-2 flex min-w-0 flex-1 items-center gap-3 rounded-2xl px-2 py-2.5 text-left hover:bg-suave">
+                    <Selo icone={c.icone} cor={c.cor} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-medium">{x.desc || c.name}</span>
+                      <span className={`block text-sm ${venceu ? 'font-medium text-ruim' : 'text-fraco'}`}>{paga ? 'Paga' : `${venceu ? 'Venceu' : 'Vence'} dia ${diaDe(x.date)}`}</span>
+                    </span>
+                    <b className="shrink-0 font-semibold">{moeda(x.cents)}</b>
+                  </button>
+                  <Marcar marcado={paga} aria-label={`${x.desc || c.name}: paga`} onClick={() => salvar(alternarPaga(itens, x.id, mes))} />
+                </li>
+              )
+            })}
+          </ul>
+        </>
+      )}
+    </Cartao>
+  )
+}
+
+function Divida({ d }) {
+  const { visao, itens, mes, abrir, salvar } = useApp()
+  const { pago, falta } = visao.situacao(d)
+  const parcela = visao.parcelaDo(d, mes)
+  const pagoAqui = visao.pagoNoMes(d.id, mes)
+  const nm = nomeMes(mes)
+  const atual = mes === mesAtual()
+  const venceu = parcela > 0 && atual && d.day > 0 && d.day < diaDe(hoje())
+  const fim = d.parc ? visao.previsao(d) : null
+  const um = parcela > 0 && atual
+  let situacao = ''
+  if (parcela) situacao = `Parcela de ${moeda(parcela)}${d.day ? ` ${venceu ? 'venceu' : 'vence'} dia ${d.day}` : ` em ${nm}`}`
+  else if (pagoAqui) situacao = d.parc ? `Parcela de ${nm} paga` : `${moeda(pagoAqui)} pagos em ${nm}`
+  return (
+    <article className="grid gap-3 border-t border-linha py-5 first:border-0 first:pt-1 last:pb-0">
+      <div className="flex items-center gap-3">
+        <Selo icone="divida" cor={visao.categoria('c-dividas').cor} />
+        <div className="min-w-0 flex-1">
+          <h3 className="truncate font-medium">{d.name}</h3>
+          <p className="text-sm text-fraco">Total de {moeda(d.total)}</p>
+        </div>
+        <button type="button" onClick={() => abrir({ tipo: 'divida', id: d.id })} aria-label={`Editar ${d.name}`} className="grid size-11 place-items-center rounded-full text-fraco hover:bg-suave hover:text-texto"><Pencil size={18} /></button>
+      </div>
+      <p className="text-2xl leading-none font-semibold tracking-tight">Faltam {moeda(falta)}</p>
+      <Barra parte={pago / d.total} />
+      {(situacao || fim) && (
+        <p className="text-sm text-fraco">
+          {situacao && <span className={venceu ? 'font-medium text-ruim' : ''}>{situacao}. </span>}
+          {fim && (fim.vezes === 1 ? `Última parcela em ${mesEAno(fim.fim)}.` : `Faltam ${fim.vezes} parcelas, até ${mesEAno(fim.fim)}.`)}
+        </p>
+      )}
+      {mes <= mesAtual() && (
+        <div className="grid grid-cols-2 gap-2">
+          {um && <Botao className="col-span-2" onClick={() => salvar(pagarDivida(itens, d, falta, { cents: parcela, data: hoje(), pay: visao.pagamentos(d.id)[0]?.pay || 'Pix' }))}>Paguei {moeda(parcela)}</Botao>}
+          <Botao estilo="leve" className="px-2" onClick={() => abrir({ tipo: 'pagar', id: d.id })}>{um ? 'Outro valor' : 'Pagar parte'}</Botao>
+          <Botao estilo="leve" className="px-2" onClick={() => abrir({ tipo: 'pagar', id: d.id, quitar: true })}>Quitar</Botao>
+        </div>
+      )}
+    </article>
+  )
+}
+
+function Dividas() {
+  const { visao, abrir } = useApp()
+  const abertas = visao.dividas.filter((d) => !visao.situacao(d).quitada).sort((a, b) => (a.day || 32) - (b.day || 32))
+  const quitadas = visao.dividas.filter((d) => visao.situacao(d).quitada)
+  const total = abertas.reduce((s, d) => s + visao.situacao(d).falta, 0)
+  return (
+    <Cartao>
+      <Titulo acao={<Adicionar onClick={() => abrir({ tipo: 'divida' })} id="nova-divida" />}>{abertas.length ? `Dívidas: ${moeda(total)}` : 'Dívidas'}</Titulo>
+      {abertas.length === 0 && <Vazio titulo={quitadas.length ? 'Nenhuma dívida em aberto' : 'Nenhuma dívida cadastrada'} texto="Cadastre o valor total e vá registrando o que pagar. Cada pagamento entra sozinho nos gastos do mês." />}
+      {abertas.map((d) => <Divida key={d.id} d={d} />)}
+      {quitadas.length > 0 && (
+        <details className="group mt-4 border-t border-linha pt-2">
+          <summary className="flex min-h-11 list-none items-center justify-between font-medium [&::-webkit-details-marker]:hidden">Quitadas ({quitadas.length})<ChevronDown size={20} className="transition-transform group-open:rotate-180" /></summary>
+          {quitadas.map((d) => {
+            const { pago, falta } = visao.situacao(d)
+            const ultimo = visao.pagamentos(d.id)[0]
+            return (
+              <button key={d.id} type="button" onClick={() => abrir({ tipo: 'divida', id: d.id })} className="-mx-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-2xl px-2 py-2.5 text-left hover:bg-suave">
+                <Selo icone="divida" cor="verde" />
+                <span><span className="block font-medium">{d.name}</span><span className="block text-sm text-fraco">{moeda(pago)} pagos{ultimo && `, quitada em ${dataBR(ultimo.date)}`}{falta > 0 && `, ${moeda(falta)} de desconto`}</span></span>
+              </button>
+            )
+          })}
+        </details>
+      )}
+    </Cartao>
+  )
+}
+
+export default function Contas() {
+  return (
+    <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2 lg:gap-5">
+      <Mensais />
+      <Dividas />
+    </div>
+  )
+}

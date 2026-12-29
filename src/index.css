@@ -1,0 +1,91 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/onest';
+
+/* Cores do site. O tema escuro só troca estes valores. */
+:root {
+  color-scheme: light;
+  --fundo: #f1f3f7;
+  --cartao: #ffffff;
+  --suave: #f1f3f7;
+  --texto: #12151c;
+  --fraco: #5a6372;
+  --linha: #e2e6ed;
+  --campo: #c3cad6;
+  --marca: #2547f4;
+  --marca-texto: #2547f4;
+  --bom: #0b7d55;
+  --ruim: #c93622;
+  --grafico-entrou: #12a873;
+  --grafico-gastos: #2547f4;
+}
+.escuro {
+  color-scheme: dark;
+  --fundo: #0f1218;
+  --cartao: #191d26;
+  --suave: #232935;
+  --texto: #eef1f6;
+  --fraco: #9ca5b5;
+  --linha: #2a303c;
+  --campo: #48505f;
+  --marca: #3d5cff;
+  --marca-texto: #93a6ff;
+  --bom: #45cf99;
+  --ruim: #ff8370;
+  --grafico-entrou: #1fa877;
+  --grafico-gastos: #6a83ff;
+}
+
+@theme inline {
+  --font-sans: 'Onest Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --color-fundo: var(--fundo);
+  --color-cartao: var(--cartao);
+  --color-suave: var(--suave);
+  --color-texto: var(--texto);
+  --color-fraco: var(--fraco);
+  --color-linha: var(--linha);
+  --color-campo: var(--campo);
+  --color-marca: var(--marca);
+  --color-marca-texto: var(--marca-texto);
+  --color-bom: var(--bom);
+  --color-ruim: var(--ruim);
+}
+
+@layer base {
+  body {
+    background: var(--fundo);
+    color: var(--texto);
+    font-family: 'Onest Variable', system-ui, sans-serif;
+    overflow-x: clip;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button, label, summary { cursor: pointer; }
+  button:disabled { cursor: default; }
+  :focus-visible { outline: 3px solid color-mix(in srgb, var(--marca) 65%, transparent); outline-offset: 2px; }
+  /* no iPhone o campo de data não respeita a largura sem isto */
+  input[type='date'] { appearance: none; min-width: 0; }
+  input::-webkit-date-and-time-value { text-align: left; }
+  input::placeholder { color: var(--fraco); opacity: 0.75; }
+}
+
+/* Folha que sobe de baixo no celular e abre no centro no computador */
+dialog.folha {
+  margin: auto auto 0;
+  width: 100%;
+  max-width: 520px;
+  max-height: 94dvh;
+  padding: 0;
+  background: var(--cartao);
+  color: var(--texto);
+  border-radius: 28px 28px 0 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  translate: 0 0;
+  transition: translate 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s;
+}
+@starting-style { dialog.folha[open] { translate: 0 60px; opacity: 0; } }
+dialog.folha::backdrop { background: rgb(8 10 16 / 0.6); }
+@media (min-width: 640px) { dialog.folha { margin: auto; border-radius: 28px; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}

@@ -1,0 +1,78 @@
+import { useState } from 'react'
+import { apagarFixa, apagarLancamento, criarLancamento, editarFixa, editarLancamento, parcelas } from '../lib/acoes'
+import { diaDe, hoje, mesAtual, moeda, nomeMes } from '../lib/dinheiro'
+import { useApp } from './contexto'
+import { Abas, Botao, Campo, CampoValor, Escolha, Folha, Selo } from './ui'
+
+export const PAGAMENTOS = ['Pix', 'Crédito', 'Débito', 'Dinheiro', 'Boleto']
+
+export default function FolhaLancar({ item, inicial = {}, aoFechar }) {
+  const { visao, itens, mes, setMes, salvar } = useApp()
+  const fixa = item?.kind === 'fix'
+  const [f, setF] = useState(() => ({
+    type: item?.type || inicial.type || 'out', cents: item?.cents || 0, cat: item?.cat || '', desc: item?.desc || '', pay: item?.pay || 'Pix',
+    data: item?.date || (mes === mesAtual() ? hoje() : `${mes}-01`), repete: inicial.repete || 'uma', vezes: '2',
+  }))
+  const [erro, setErro] = useState('')
+  const muda = (m) => { setF((a) => ({ ...a, ...m })); setErro('') }
+  const cats = Object.values(visao.cats).filter((c) => c.type === f.type && (!c.off || c.id === f.cat))
+  const nm = nomeMes(mes)
+  const n = parcelas(f.vezes)
+
+  async function fazer(acao, novoMes = mes) {
+    aoFechar()
+    setMes(novoMes)
+    await salvar(acao)
+  }
+  function gravar(soEste) {
+    if (!f.cents) return setErro('Digite o valor.')
+    if (!f.cat) return setErro('Escolha uma categoria.')
+    if (!f.data) return setErro('Escolha a data.')
+    const campos = { ...f, desc: f.desc.trim() }
+    if (!item) return fazer(criarLancamento(campos), f.data.slice(0, 7))
+    if (fixa) return fazer(editarFixa(itens, item, campos, mes, soEste))
+    fazer(editarLancamento(itens, item, campos), f.data.slice(0, 7))
+  }
+
+  return (
+    <Folha titulo={!item ? 'Lançar' : fixa ? 'Editar conta mensal' : item.type === 'in' ? 'Editar receita' : 'Editar gasto'} aoFechar={aoFechar}>
+      <form className="grid gap-5" noValidate onSubmit={(e) => { e.preventDefault(); gravar(false) }}>
+        <Abas nome="Tipo" opcoes={[['out', 'Gasto'], ['in', 'Receita']]} valor={f.type} aoMudar={(type) => muda({ type, cat: '' })} />
+        <CampoValor rotulo={f.repete === 'parcelado' ? 'Valor total da compra' : 'Valor em reais'} grande valor={f.cents} aoMudar={(cents) => muda({ cents })} autoFocus={!item} id="valor" />
+        <fieldset>
+          <legend className="mb-2 text-[15px] font-medium">Categoria</legend>
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+            {cats.map((c) => (
+              <button key={c.id} type="button" aria-pressed={f.cat === c.id} onClick={() => muda({ cat: c.id })} className={`flex min-h-24 flex-col items-center gap-1.5 rounded-2xl border-2 px-1 pt-2.5 pb-2 text-center text-[13px] leading-tight font-medium ${f.cat === c.id ? 'border-marca bg-suave' : 'border-transparent hover:bg-suave'}`}>
+                <Selo icone={c.icone} cor={c.cor} />
+                <span className="max-w-full break-words">{c.name}</span>
+              </button>
+            ))}
+          </div>
+        </fieldset>
+        <Campo rotulo="Descrição (opcional)" value={f.desc} onChange={(e) => muda({ desc: e.target.value })} maxLength={80} autoComplete="off" placeholder="Ex.: compra da semana" id="descricao" />
+        <div className="grid grid-cols-2 gap-3">
+          <Campo rotulo="Data" type="date" value={f.data} onChange={(e) => muda({ data: e.target.value })} id="data" />
+          <Escolha rotulo="Pagamento" opcoes={PAGAMENTOS.includes(f.pay) ? PAGAMENTOS : [f.pay, ...PAGAMENTOS]} value={f.pay} onChange={(e) => muda({ pay: e.target.value })} />
+        </div>
+        {!item && (
+          <div className="grid gap-3">
+            <Abas nome="Repetição" opcoes={[['uma', 'Uma vez'], ['parcelado', 'Parcelado'], ['mensal', 'Todo mês']]} valor={f.repete} aoMudar={(repete) => muda({ repete })} />
+            {f.repete === 'parcelado' && <Campo rotulo="Número de parcelas" type="number" inputMode="numeric" min="2" max="72" value={f.vezes} onChange={(e) => muda({ vezes: e.target.value })} id="vezes" />}
+            {f.repete === 'parcelado' && <p className="text-sm text-fraco">{f.cents ? `${n} parcelas de ${moeda(Math.floor(f.cents / n))}, uma por mês a partir da data.` : 'Digite o valor total e o site divide.'}</p>}
+            {f.repete === 'mensal' && f.data && <p className="text-sm text-fraco">Entra sozinho em todos os meses, no dia {diaDe(f.data)}.</p>}
+          </div>
+        )}
+        {erro && <p role="alert" className="font-medium text-ruim">{erro}</p>}
+        <div className="grid gap-2">
+          <Botao type="submit" className="min-h-14 text-lg">{fixa ? `Salvar de ${nm} em diante` : 'Salvar'}</Botao>
+          {fixa && <Botao estilo="borda" onClick={() => gravar(true)}>Salvar só em {nm}</Botao>}
+          {fixa && <Botao estilo="perigo" onClick={() => fazer(apagarFixa(itens, item, mes, false))}>Finalizar a partir de {nm}</Botao>}
+          {fixa && <Botao estilo="perigo" onClick={() => fazer(apagarFixa(itens, item, mes, true))}>Apagar só em {nm}</Botao>}
+          {item && !fixa && <Botao estilo="perigo" onClick={() => fazer(apagarLancamento(itens, item, false))}>{item.of ? 'Apagar só esta parcela' : 'Apagar'}</Botao>}
+          {item?.of && item.n < item.of && <Botao estilo="perigo" onClick={() => fazer(apagarLancamento(itens, item, true))}>Apagar esta e as próximas</Botao>}
+        </div>
+      </form>
+    </Folha>
+  )
+}
