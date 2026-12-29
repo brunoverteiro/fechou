@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.pagina.outputs.page_url }}
+      url: ${{ steps.pagina.outputs.page_url || steps.pagina2.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -33,4 +33,11 @@ jobs:
         with:
           path: dist
       - id: pagina
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      # às vezes o GitHub ainda não enxerga o arquivo recém-enviado: espera e tenta de novo
+      - if: steps.pagina.outcome == 'failure'
+        run: sleep 20
+      - id: pagina2
+        if: steps.pagina.outcome == 'failure'
         uses: actions/deploy-pages@v4
