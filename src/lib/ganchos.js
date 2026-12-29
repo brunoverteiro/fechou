@@ -129,9 +129,9 @@ export function useTema() {
     const raiz = document.documentElement
     raiz.classList.toggle('escuro', escuro)
     raiz.classList.toggle('grafite', paleta === 'grafite')
-    const icone = `${import.meta.env.BASE_URL}fechou${paleta === 'grafite' ? '-grafite' : ''}`
-    document.querySelector('link[type="image/svg+xml"]').href = `${icone}.svg`
-    document.querySelector('link[rel=apple-touch-icon]').href = `${icone}-180.png`
+    // ícone da aba, do atalho e do app instalado
+    const pasta = `${import.meta.env.BASE_URL}icones/${paleta}${escuro ? '-escuro' : ''}`
+    document.querySelectorAll('link[data-icone]').forEach((l) => l.setAttribute('href', `${pasta}/${l.dataset.icone}`))
     document.querySelector('meta[name=theme-color]').content = getComputedStyle(raiz).getPropertyValue('--fundo').trim()
     try {
       localStorage.setItem('tema', tema)

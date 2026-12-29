@@ -28,6 +28,8 @@
   --certo: #7ef0bf;
   --recibo-linha: #2547f4;
   --logo: #2547f4;
+  --recibo: #ffffff;
+  --recibo-traco: #2547f4;
   /* categorias */
   --cor-azul: #2f84e6;
   --cor-laranja: #ee6c2b;
@@ -57,6 +59,8 @@
   --ruim: #ff8370;
   --grafico-entrou: #1fa877;
   --grafico-gastos: #6a83ff;
+  --logo: #232b40;
+  --recibo-traco: #141926;
 }
 
 /* Grafite: aço, grafite e âmbar, sem azul. O metal inverte entre claro e escuro. */
@@ -82,6 +86,7 @@
   --certo: #d9a441;
   --recibo-linha: #34363a;
   --logo: #292b2f;
+  --recibo-traco: #292b2f;
   --cor-azul: #d9a441;
   --cor-laranja: #c65f2d;
   --cor-agua: #5b9a78;
@@ -113,7 +118,8 @@
   --mes: linear-gradient(135deg, #f0f0f1 0%, #b9bbbf 34%, #e6e7e8 54%, #a3a5a9 80%, #d3d4d7 100%);
   --sobre-mes: #1c1d1f;
   --mes-forca: 100%;
-  --logo: #3a3c40;
+  --logo: #303236;
+  --recibo: #dcdde0;
   --cor-azul: #c8942a;
   --cor-laranja: #b84c16;
   --cor-agua: #67a886;

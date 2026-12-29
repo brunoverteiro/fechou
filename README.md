@@ -32,6 +32,7 @@ npm run dev
 | `src/lib` | Contas, datas, regras de cada ação, login e leitura do banco |
 | `src/partes` | Botões, formulários e gráficos |
 | `src/telas` | Login, Início, Extrato, Contas e Ajustes |
+| `public/icones` | Ícone de cada tema, gerado por `ferramentas/icones.py` |
 | `supabase.sql` | Tabela e regras de acesso do banco |
 
 Cada envio para a `main` monta e publica o site pelo GitHub Actions.

@@ -9,10 +9,11 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Fechou" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <link rel="icon" href="%BASE_URL%favicon.ico" sizes="32x32" />
-    <link rel="icon" href="%BASE_URL%fechou.svg" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="%BASE_URL%fechou-180.png" />
-    <link rel="manifest" href="%BASE_URL%manifest.webmanifest" />
+    <!-- src/lib/ganchos.js troca a pasta destes ícones conforme o tema -->
+    <link data-icone="favicon.ico" rel="icon" href="%BASE_URL%icones/azul/favicon.ico" sizes="32x32" />
+    <link data-icone="icone.svg" rel="icon" href="%BASE_URL%icones/azul/icone.svg" type="image/svg+xml" />
+    <link data-icone="180.png" rel="apple-touch-icon" href="%BASE_URL%icones/azul/180.png" />
+    <link data-icone="app.webmanifest" rel="manifest" href="%BASE_URL%icones/azul/app.webmanifest" />
     <script>
       // aplica o tema antes de desenhar a página, para não piscar
       ;(function () {
