@@ -1,27 +1,27 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" class="grafite">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Fechou | Controle de gastos</title>
     <meta name="description" content="Fechou: controle de gastos por mês e categoria, com contas recorrentes e dívidas." />
-    <meta name="theme-color" content="#f1f3f7" />
+    <meta name="theme-color" content="#1a1b1d" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Fechou" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <!-- src/lib/ganchos.js troca a pasta destes ícones conforme o tema -->
-    <link data-icone="favicon.ico" rel="icon" href="%BASE_URL%icones/azul/favicon.ico" sizes="32x32" />
-    <link data-icone="icone.svg" rel="icon" href="%BASE_URL%icones/azul/icone.svg" type="image/svg+xml" />
-    <link data-icone="180.png" rel="apple-touch-icon" href="%BASE_URL%icones/azul/180.png" />
-    <link data-icone="app.webmanifest" rel="manifest" href="%BASE_URL%icones/azul/app.webmanifest" />
+    <link data-icone="favicon.ico" rel="icon" href="%BASE_URL%icones/grafite-escuro/favicon.ico" sizes="32x32" />
+    <link data-icone="icone.svg" rel="icon" href="%BASE_URL%icones/grafite-escuro/icone.svg" type="image/svg+xml" />
+    <link data-icone="180.png" rel="apple-touch-icon" href="%BASE_URL%icones/grafite-escuro/180.png" />
+    <link data-icone="app.webmanifest" rel="manifest" href="%BASE_URL%icones/grafite-escuro/app.webmanifest" />
     <script>
       // aplica o tema antes de desenhar a página, para não piscar
       ;(function () {
         var t = null, p = null
-        try { t = localStorage.getItem('tema'); p = localStorage.getItem('paleta') } catch (e) {}
+        try { t = localStorage.getItem('tema'); p = localStorage.getItem('cores') } catch (e) {}
         var escuro = t === 'escuro' || (t !== 'claro' && matchMedia('(prefers-color-scheme: dark)').matches)
         document.documentElement.classList.toggle('escuro', escuro)
-        document.documentElement.classList.toggle('grafite', p === 'grafite')
+        document.documentElement.classList.toggle('grafite', p !== 'azul')
       })()
     </script>
   </head>

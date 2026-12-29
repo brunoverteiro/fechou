@@ -110,13 +110,13 @@ export function useDados(uid) {
 }
 
 /* ---------- tema ----------
-   tema = claro, escuro ou sistema. paleta = azul ou grafite. Os dois ficam guardados no aparelho. */
+   tema = claro, escuro ou sistema. paleta = grafite (padrão) ou azul. Os dois ficam guardados no aparelho. */
 const lembrar = (chave, padrao) => {
   try { return localStorage.getItem(chave) || padrao } catch { return padrao }
 }
 export function useTema() {
   const [tema, setTema] = useState(() => lembrar('tema', 'sistema'))
-  const [paleta, setPaleta] = useState(() => lembrar('paleta', 'azul'))
+  const [paleta, setPaleta] = useState(() => (lembrar('cores', 'grafite') === 'azul' ? 'azul' : 'grafite'))
   const [sistemaEscuro, setSistemaEscuro] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches)
   useEffect(() => {
     const m = matchMedia('(prefers-color-scheme: dark)')
@@ -135,7 +135,8 @@ export function useTema() {
     document.querySelector('meta[name=theme-color]').content = getComputedStyle(raiz).getPropertyValue('--fundo').trim()
     try {
       localStorage.setItem('tema', tema)
-      localStorage.setItem('paleta', paleta)
+      localStorage.setItem('cores', paleta)
+      localStorage.removeItem('paleta') // nome antigo, que guardava o azul sem a pessoa escolher
     } catch { /* segue sem lembrar */ }
   }, [tema, paleta, escuro])
   return { tema, setTema, paleta, setPaleta, escuro }

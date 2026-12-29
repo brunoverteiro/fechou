@@ -5,7 +5,7 @@ import { hoje, moeda } from '../lib/dinheiro'
 import { useApp } from '../partes/contexto'
 import { Abas, Atalho, Cartao, Selo, Titulo } from '../partes/ui'
 
-const PALETAS = [['azul', 'Azul', ['#2547f4', '#7ef0bf', '#12151c']], ['grafite', 'Grafite', ['#292b2f', '#c9cacd', '#d9a441']]]
+const PALETAS = [['grafite', 'Grafite', ['#292b2f', '#c9cacd', '#d9a441']], ['azul', 'Azul', ['#2547f4', '#7ef0bf', '#12151c']]]
 
 const Item = ({ I, children, ...p }) => <button type="button" className="-mx-2 flex min-h-13 w-[calc(100%+1rem)] items-center gap-3 rounded-2xl px-2 text-left font-medium hover:bg-suave" {...p}><I size={21} className="text-fraco" aria-hidden="true" />{children}</button>
 
