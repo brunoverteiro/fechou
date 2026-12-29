@@ -1,7 +1,9 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/onest';
 
-/* Cores do site. O tema escuro só troca estes valores. */
+/* Cores do site.
+   São duas paletas (azul e grafite) e cada uma tem claro e escuro.
+   Para mudar uma cor, troque só aqui. */
 :root {
   color-scheme: light;
   --fundo: #f1f3f7;
@@ -12,11 +14,33 @@
   --linha: #e2e6ed;
   --campo: #c3cad6;
   --marca: #2547f4;
+  --sobre-marca: #ffffff;
   --marca-texto: #2547f4;
   --bom: #0b7d55;
   --ruim: #c93622;
   --grafico-entrou: #12a873;
   --grafico-gastos: #2547f4;
+  /* cartão do mês e painel do login */
+  --mes: #2547f4;
+  --sobre-mes: #ffffff;
+  --mes-forca: 62%;
+  --painel: #2547f4;
+  --certo: #7ef0bf;
+  --recibo-linha: #2547f4;
+  --logo: #2547f4;
+  /* categorias */
+  --cor-azul: #2f84e6;
+  --cor-laranja: #ee6c2b;
+  --cor-agua: #00a98c;
+  --cor-amarelo: #cf8c08;
+  --cor-rosa: #e5659a;
+  --cor-verde: #0f9d27;
+  --cor-violeta: #7a62e6;
+  --cor-vermelho: #e64c4d;
+  --cor-petroleo: #0e7c93;
+  --cor-marrom: #a5692f;
+  --cor-vinho: #b0355f;
+  --cor-cinza: #7d8696;
 }
 .escuro {
   color-scheme: dark;
@@ -35,6 +59,73 @@
   --grafico-gastos: #6a83ff;
 }
 
+/* Grafite: aço, grafite e âmbar, sem azul. O metal inverte entre claro e escuro. */
+.grafite {
+  --fundo: #eeeff1;
+  --cartao: #ffffff;
+  --suave: #eeeff1;
+  --texto: #17181a;
+  --fraco: #5f6268;
+  --linha: #dcdde0;
+  --campo: #b5b7bc;
+  --marca: #292b2f;
+  --sobre-marca: #f4f5f6;
+  --marca-texto: #85580b;
+  --bom: #2b7545;
+  --ruim: #b23c22;
+  --grafico-entrou: #4f9e6c;
+  --grafico-gastos: #3a3c40;
+  --mes: linear-gradient(135deg, #2a2c30 0%, #4a4c51 46%, #242629 100%);
+  --sobre-mes: #f4f5f6;
+  --mes-forca: 88%;
+  --painel: repeating-linear-gradient(-58deg, transparent 0 34px, rgb(255 255 255 / 0.035) 34px 68px), #232427;
+  --certo: #d9a441;
+  --recibo-linha: #34363a;
+  --logo: #292b2f;
+  --cor-azul: #d9a441;
+  --cor-laranja: #c65f2d;
+  --cor-agua: #5b9a78;
+  --cor-amarelo: #7d8a2f;
+  --cor-rosa: #c9738a;
+  --cor-verde: #2f8a4f;
+  --cor-violeta: #7a5138;
+  --cor-vermelho: #e0716a;
+  --cor-petroleo: #6c6e73;
+  --cor-marrom: #96588f;
+  --cor-vinho: #8a3452;
+  --cor-cinza: #9b9da2;
+}
+.grafite.escuro {
+  --fundo: #1a1b1d;
+  --cartao: #242528;
+  --suave: #303236;
+  --texto: #ecedee;
+  --fraco: #a5a7ac;
+  --linha: #38393d;
+  --campo: #5c5e63;
+  --marca: #d6d7da;
+  --sobre-marca: #1c1d1f;
+  --marca-texto: #e0ae50;
+  --bom: #86c29a;
+  --ruim: #f0937a;
+  --grafico-entrou: #5aa877;
+  --grafico-gastos: #c9cacd;
+  --mes: linear-gradient(135deg, #f0f0f1 0%, #b9bbbf 34%, #e6e7e8 54%, #a3a5a9 80%, #d3d4d7 100%);
+  --sobre-mes: #1c1d1f;
+  --mes-forca: 100%;
+  --logo: #3a3c40;
+  --cor-azul: #c8942a;
+  --cor-laranja: #b84c16;
+  --cor-agua: #67a886;
+  --cor-amarelo: #7d8a2f;
+  --cor-verde: #3f9c60;
+  --cor-violeta: #a0755a;
+  --cor-vermelho: #e0716a;
+  --cor-petroleo: #83858a;
+  --cor-marrom: #9d6096;
+  --cor-vinho: #b05573;
+}
+
 @theme inline {
   --font-sans: 'Onest Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --color-fundo: var(--fundo);
@@ -45,7 +136,9 @@
   --color-linha: var(--linha);
   --color-campo: var(--campo);
   --color-marca: var(--marca);
+  --color-sobre-marca: var(--sobre-marca);
   --color-marca-texto: var(--marca-texto);
+  --color-sobre-mes: var(--sobre-mes);
   --color-bom: var(--bom);
   --color-ruim: var(--ruim);
 }

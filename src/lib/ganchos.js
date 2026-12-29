@@ -109,11 +109,14 @@ export function useDados(uid) {
   return { itens, gravar, ler, semConexao }
 }
 
-/* ---------- tema ---------- */
+/* ---------- tema ----------
+   tema = claro, escuro ou sistema. paleta = azul ou grafite. Os dois ficam guardados no aparelho. */
+const lembrar = (chave, padrao) => {
+  try { return localStorage.getItem(chave) || padrao } catch { return padrao }
+}
 export function useTema() {
-  const [tema, setTema] = useState(() => {
-    try { return localStorage.getItem('tema') || 'sistema' } catch { return 'sistema' }
-  })
+  const [tema, setTema] = useState(() => lembrar('tema', 'sistema'))
+  const [paleta, setPaleta] = useState(() => lembrar('paleta', 'azul'))
   const [sistemaEscuro, setSistemaEscuro] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches)
   useEffect(() => {
     const m = matchMedia('(prefers-color-scheme: dark)')
@@ -123,11 +126,19 @@ export function useTema() {
   }, [])
   const escuro = tema === 'escuro' || (tema === 'sistema' && sistemaEscuro)
   useEffect(() => {
-    document.documentElement.classList.toggle('escuro', escuro)
-    document.querySelector('meta[name=theme-color]').content = escuro ? '#0f1218' : '#f1f3f7'
-    try { localStorage.setItem('tema', tema) } catch { /* segue sem lembrar */ }
-  }, [tema, escuro])
-  return { tema, setTema, escuro }
+    const raiz = document.documentElement
+    raiz.classList.toggle('escuro', escuro)
+    raiz.classList.toggle('grafite', paleta === 'grafite')
+    const icone = `${import.meta.env.BASE_URL}fechou${paleta === 'grafite' ? '-grafite' : ''}`
+    document.querySelector('link[type="image/svg+xml"]').href = `${icone}.svg`
+    document.querySelector('link[rel=apple-touch-icon]').href = `${icone}-180.png`
+    document.querySelector('meta[name=theme-color]').content = getComputedStyle(raiz).getPropertyValue('--fundo').trim()
+    try {
+      localStorage.setItem('tema', tema)
+      localStorage.setItem('paleta', paleta)
+    } catch { /* segue sem lembrar */ }
+  }, [tema, paleta, escuro])
+  return { tema, setTema, paleta, setPaleta, escuro }
 }
 
 /* ---------- telas pelo endereço (#/extrato) ---------- */

@@ -1,4 +1,4 @@
-# Controle de gastos
+# Fechou
 
 Controle de gastos por mês e categoria, com contas recorrentes, parcelas e dívidas.
 
@@ -11,7 +11,7 @@ Site: https://brunoverteiro.github.io/controle-de-gastos/
 - Dívidas com pagamento parcial e quitação automática
 - Limite por categoria, gráficos do mês e dos últimos seis meses
 - Login e dados sincronizados entre aparelhos
-- Tema claro e escuro
+- Tema claro e escuro, nas cores azul ou grafite
 - Planilha CSV e backup
 
 ## Feito com

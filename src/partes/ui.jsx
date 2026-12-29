@@ -4,7 +4,7 @@ import { centavos, semSimbolo } from '../lib/dinheiro'
 import { CORES, ICONES } from '../lib/categorias'
 
 const ESTILOS = {
-  forte: 'bg-marca text-white font-semibold hover:brightness-110',
+  forte: 'bg-marca text-sobre-marca font-semibold hover:brightness-110',
   leve: 'bg-suave text-texto font-medium hover:brightness-95',
   borda: 'border border-campo text-texto font-medium hover:bg-suave',
   perigo: 'text-ruim font-medium hover:bg-suave',
@@ -82,7 +82,7 @@ export function Abas({ nome, opcoes, valor, aoMudar }) {
   return (
     <div role="radiogroup" aria-label={nome} className="grid auto-cols-fr grid-flow-col gap-1 rounded-2xl bg-suave p-1">
       {opcoes.map(([v, t]) => (
-        <button key={v} type="button" role="radio" aria-checked={valor === v} onClick={() => aoMudar(v)} className={`min-h-11 rounded-xl px-2 text-[15px] leading-tight font-medium transition-colors ${valor === v ? 'bg-marca text-white' : 'text-fraco hover:text-texto'}`}>{t}</button>
+        <button key={v} type="button" role="radio" aria-checked={valor === v} onClick={() => aoMudar(v)} className={`min-h-11 rounded-xl px-2 text-[15px] leading-tight font-medium transition-colors ${valor === v ? 'bg-marca text-sobre-marca' : 'text-fraco hover:text-texto'}`}>{t}</button>
       ))}
     </div>
   )

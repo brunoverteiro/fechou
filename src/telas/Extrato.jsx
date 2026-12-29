@@ -26,7 +26,7 @@ export default function Extrato() {
           <input type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder={`Buscar em ${nomeMes(mes)}`} aria-label="Buscar neste mês" className="h-12 w-full bg-transparent text-base outline-none" id="busca" />
         </label>
       </div>
-      {filtroCat && <button type="button" onClick={() => verCategoria('')} className="inline-flex min-h-11 items-center gap-2 justify-self-start rounded-full bg-marca px-4 font-medium text-white">{visao.categoria(filtroCat).name}<X size={18} aria-label="Tirar filtro" /></button>}
+      {filtroCat && <button type="button" onClick={() => verCategoria('')} className="inline-flex min-h-11 items-center gap-2 justify-self-start rounded-full bg-marca px-4 font-medium text-sobre-marca">{visao.categoria(filtroCat).name}<X size={18} aria-label="Tirar filtro" /></button>}
       <Cartao>
         {lista.length === 0 ? (
           todos.length ? <Vazio titulo="Nada encontrado" texto="Mude a busca ou o filtro." /> : (

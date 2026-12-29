@@ -5,6 +5,7 @@ import { chaveCopia, useDados, useSessao, useTela, useTema } from './lib/ganchos
 import { montarVisao } from './lib/contas'
 import { maiuscula, mesAtual, nomeMes, somaMes } from './lib/dinheiro'
 import { Contexto } from './partes/contexto'
+import { Logo } from './partes/Marca'
 import FolhaLancar from './partes/FolhaLancar'
 import FolhaCategoria from './partes/FolhaCategoria'
 import { FolhaDivida, FolhaPagar } from './partes/FolhaDivida'
@@ -73,11 +74,11 @@ function Painel({ usuario, demo = false, tema, aoSairDaDemo, verExemplo }) {
     <Contexto.Provider value={{ visao, itens: itens || {}, mes, setMes, ir, abrir: setFolha, salvar, avisar, filtroCat, verCategoria, usuario, demo, sair, tema, verExemplo }}>
       <div className="mx-auto max-w-[1240px] lg:grid lg:grid-cols-[232px_minmax(0,1fr)]">
         <aside className="sticky top-0 hidden h-dvh flex-col gap-1 px-4 py-6 lg:flex">
-          <p className="mb-6 px-3 text-xl leading-tight font-semibold tracking-tight">Controle<br />de gastos</p>
+          <div className="mb-6 px-1"><Logo /></div>
           {MENU.map(([t, nome, I]) => (
             <button key={t} type="button" onClick={() => ir(t)} aria-current={tela === t ? 'page' : undefined} className={`flex min-h-12 items-center gap-3 rounded-2xl px-3 text-left font-medium ${tela === t ? 'bg-cartao text-marca-texto' : 'text-fraco hover:text-texto'}`}><I size={21} aria-hidden="true" />{nome}</button>
           ))}
-          <button type="button" disabled={!pronto} onClick={() => setFolha({ tipo: 'lancar' })} className="mt-4 flex min-h-13 items-center justify-center gap-2 rounded-2xl bg-marca font-semibold text-white hover:brightness-110"><Plus size={21} aria-hidden="true" />Lançar</button>
+          <button type="button" disabled={!pronto} onClick={() => setFolha({ tipo: 'lancar' })} className="mt-4 flex min-h-13 items-center justify-center gap-2 rounded-2xl bg-marca font-semibold text-sobre-marca hover:brightness-110"><Plus size={21} aria-hidden="true" />Lançar</button>
         </aside>
 
         <div className="px-4 pt-[env(safe-area-inset-top)] pb-32 lg:px-6 lg:pb-12">
@@ -108,7 +109,7 @@ function Painel({ usuario, demo = false, tema, aoSairDaDemo, verExemplo }) {
           {[...MENU.slice(0, 2), null, ...MENU.slice(2)].map((m) => m ? (
             <button key={m[0]} type="button" onClick={() => ir(m[0])} aria-current={tela === m[0] ? 'page' : undefined} className={`grid h-full content-center justify-items-center gap-1 text-[13px] leading-none font-medium ${tela === m[0] ? 'text-marca-texto' : 'text-fraco'}`}>{(() => { const I = m[2]; return <I size={23} aria-hidden="true" /> })()}{m[1]}</button>
           ) : (
-            <button key="mais" type="button" disabled={!pronto} onClick={() => setFolha({ tipo: 'lancar' })} aria-label="Lançar" id="lancar" className="mx-auto -mt-7 grid size-15 place-items-center rounded-full bg-marca text-white ring-6 ring-fundo active:brightness-110"><Plus size={28} strokeWidth={2.4} /></button>
+            <button key="mais" type="button" disabled={!pronto} onClick={() => setFolha({ tipo: 'lancar' })} aria-label="Lançar" id="lancar" className="mx-auto -mt-7 grid size-15 place-items-center rounded-full bg-marca text-sobre-marca ring-6 ring-fundo active:brightness-110"><Plus size={28} strokeWidth={2.4} /></button>
           ))}
         </div>
       </nav>

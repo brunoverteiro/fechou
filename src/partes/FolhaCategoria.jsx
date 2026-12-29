@@ -26,8 +26,8 @@ export default function FolhaCategoria({ id, tipoCat, aoFechar }) {
         <fieldset>
           <legend className="mb-2 text-[15px] font-medium">Cor</legend>
           <div className="flex flex-wrap gap-1">
-            {Object.entries(CORES).map(([k, v]) => (
-              <button key={k} type="button" aria-label={k} aria-pressed={c.cor === k} onClick={() => muda({ cor: k })} className={`grid size-11 place-items-center rounded-full border-2 ${c.cor === k ? 'border-texto' : 'border-transparent'}`}><i className="size-7 rounded-full" style={{ background: v }} /></button>
+            {Object.entries(CORES).map(([k, v], i) => (
+              <button key={k} type="button" aria-label={`Cor ${i + 1}`} aria-pressed={c.cor === k} onClick={() => muda({ cor: k })} className={`grid size-11 place-items-center rounded-full border-2 ${c.cor === k ? 'border-texto' : 'border-transparent'}`}><i className="size-7 rounded-full" style={{ background: v }} /></button>
             ))}
           </div>
         </fieldset>
@@ -35,7 +35,7 @@ export default function FolhaCategoria({ id, tipoCat, aoFechar }) {
           <legend className="mb-2 text-[15px] font-medium">Ícone</legend>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(48px,1fr))] gap-1">
             {Object.entries(ICONES).map(([k, I]) => (
-              <button key={k} type="button" aria-label={k} aria-pressed={c.icone === k} onClick={() => muda({ icone: k })} className={`grid h-12 place-items-center rounded-2xl ${c.icone === k ? 'bg-marca text-white' : 'hover:bg-suave'}`}><I size={22} /></button>
+              <button key={k} type="button" aria-label={k} aria-pressed={c.icone === k} onClick={() => muda({ icone: k })} className={`grid h-12 place-items-center rounded-2xl ${c.icone === k ? 'bg-marca text-sobre-marca' : 'hover:bg-suave'}`}><I size={22} /></button>
             ))}
           </div>
         </fieldset>

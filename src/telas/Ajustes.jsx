@@ -5,6 +5,8 @@ import { hoje, moeda } from '../lib/dinheiro'
 import { useApp } from '../partes/contexto'
 import { Abas, Atalho, Cartao, Selo, Titulo } from '../partes/ui'
 
+const PALETAS = [['azul', 'Azul', ['#2547f4', '#7ef0bf', '#12151c']], ['grafite', 'Grafite', ['#292b2f', '#c9cacd', '#d9a441']]]
+
 const Item = ({ I, children, ...p }) => <button type="button" className="-mx-2 flex min-h-13 w-[calc(100%+1rem)] items-center gap-3 rounded-2xl px-2 text-left font-medium hover:bg-suave" {...p}><I size={21} className="text-fraco" aria-hidden="true" />{children}</button>
 
 function Categorias({ tipo, titulo }) {
@@ -35,7 +37,7 @@ export default function Ajustes() {
       const n = Object.values(ch).filter((x) => x.kind !== 'cat').length
       await salvar({ ch, msg: `${n} ${n === 1 ? 'item restaurado' : 'itens restaurados'}` })
     } catch {
-      avisar('Este arquivo não é um backup do Controle de gastos.')
+      avisar('Este arquivo não é um backup do Fechou.')
     }
   }
   return (
@@ -44,7 +46,15 @@ export default function Ajustes() {
         <Cartao>
           <Titulo>Aparência</Titulo>
           <Abas nome="Tema" opcoes={[['claro', 'Claro'], ['escuro', 'Escuro'], ['sistema', 'Automático']]} valor={tema.tema} aoMudar={tema.setTema} />
-          <p className="mt-3 text-sm text-fraco">Automático segue o tema do seu aparelho.</p>
+          <p className="mt-3 mb-4 text-sm text-fraco">Automático segue o tema do seu aparelho.</p>
+          <div role="radiogroup" aria-label="Cores" className="grid grid-cols-2 gap-3">
+            {PALETAS.map(([id, nome, cores]) => (
+              <button key={id} type="button" role="radio" aria-checked={tema.paleta === id} onClick={() => tema.setPaleta(id)} className={`grid gap-2 rounded-2xl border-2 p-3 text-left font-medium ${tema.paleta === id ? 'border-marca' : 'border-linha hover:bg-suave'}`}>
+                <span className="flex h-10 overflow-hidden rounded-xl" aria-hidden="true">{cores.map((c) => <i key={c} className="flex-1" style={{ background: c }} />)}</span>
+                {nome}
+              </button>
+            ))}
+          </div>
         </Cartao>
         <Cartao>
           <Titulo>Conta</Titulo>

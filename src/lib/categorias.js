@@ -10,10 +10,10 @@ export const ICONES = {
   bebe: Baby, musica: Music, trabalho: Briefcase, livro: BookOpen,
 }
 
-export const CORES = {
-  azul: '#2f84e6', laranja: '#ee6c2b', agua: '#00a98c', amarelo: '#cf8c08', rosa: '#e5659a', verde: '#0f9d27',
-  violeta: '#7a62e6', vermelho: '#e64c4d', petroleo: '#0e7c93', marrom: '#a5692f', vinho: '#b0355f', cinza: '#7d8696',
-}
+// Os valores de cada cor ficam no index.css, porque mudam com o tema.
+export const CORES = Object.fromEntries(
+  ['azul', 'laranja', 'agua', 'amarelo', 'rosa', 'verde', 'violeta', 'vermelho', 'petroleo', 'marrom', 'vinho', 'cinza'].map((c) => [c, `var(--cor-${c})`]),
+)
 
 // Categorias que já vêm prontas. O que a pessoa muda fica salvo por cima, com o mesmo id.
 const PRONTAS = [

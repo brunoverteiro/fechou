@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { Recibo } from '../partes/Marca'
 import { Botao, Campo } from '../partes/ui'
 
 const ERROS = {
@@ -61,12 +62,10 @@ export default function Login({ novaSenha, aoVerExemplo }) {
   const link = 'min-h-11 font-medium text-marca-texto hover:underline'
   return (
     <main className="grid min-h-dvh grid-rows-[auto_1fr] lg:grid-cols-2 lg:grid-rows-1">
-      <div className="relative flex min-h-52 flex-col justify-end overflow-hidden bg-[#2547f4] px-6 pt-[max(2rem,env(safe-area-inset-top))] pb-7 text-white lg:min-h-0 lg:justify-start lg:p-14">
-        <div aria-hidden="true" className="absolute top-0 right-6 bottom-0 flex items-end gap-3 lg:right-14 lg:gap-6">
-          {['34%', '52%', '78%'].map((h, i) => <i key={h} className={`w-10 rounded-t-2xl bg-white lg:block lg:w-24 lg:rounded-t-4xl ${i ? '' : 'hidden'}`} style={{ height: h, opacity: 0.1 + i * 0.05 }} />)}
-        </div>
-        <h1 className="relative max-w-60 text-3xl leading-[1.05] font-semibold tracking-tight lg:max-w-md lg:text-6xl">Controle de gastos</h1>
-        <p className="relative mt-2 max-w-56 text-white/90 lg:mt-4 lg:max-w-sm lg:text-lg">Veja para onde foi o dinheiro e o que ainda falta pagar.</p>
+      <div className="relative flex min-h-52 flex-col justify-end overflow-hidden px-6 pt-[max(2rem,env(safe-area-inset-top))] pb-7 text-white lg:min-h-0 lg:justify-start lg:p-14" style={{ background: 'var(--painel)' }}>
+        <Recibo className="absolute right-5 bottom-6 w-32 lg:right-14 lg:bottom-14 lg:w-[min(52%,24rem)]" />
+        <h1 className="relative text-4xl leading-none font-semibold tracking-tight lg:text-7xl">Fechou</h1>
+        <p className="relative mt-3 max-w-44 text-white/90 lg:mt-5 lg:max-w-sm lg:text-xl">Veja para onde foi o dinheiro e feche o mês sabendo o que sobrou.</p>
       </div>
       <div className="px-5 py-8 lg:grid lg:place-content-center">
         <form onSubmit={enviar} noValidate className="mx-auto grid w-full max-w-sm gap-5 lg:w-96">

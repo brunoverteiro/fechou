@@ -28,21 +28,21 @@ function CartaoDoMes({ entrou, gastou, partes }) {
   else if (mes === mesAtual() && sobra > 0) dica = dias === 1 ? 'Hoje é o último dia do mês.' : `Dá para gastar ${moeda(Math.floor(sobra / dias))} por dia até o fim do mês.`
   else if (sobra < 0) dica = 'Os gastos passaram do que entrou.'
   return (
-    <section className="rounded-[28px] bg-[#2547f4] p-5 text-white sm:p-7" aria-label="Resumo do mês">
-      <p className="text-white/90">{titulo}</p>
+    <section className="rounded-[28px] p-5 text-sobre-mes sm:p-7" style={{ background: 'var(--mes)' }} aria-label="Resumo do mês">
+      <p className="text-sobre-mes/90">{titulo}</p>
       <p className="text-[clamp(2.4rem,11vw,3.5rem)] leading-tight font-semibold tracking-tight" id="saldo">{moeda(Math.abs(soGastos ? gastou : sobra))}</p>
-      <div className="mt-4 flex h-3.5 gap-0.5 overflow-hidden rounded-full bg-white/25" aria-hidden="true">
-        {partes.map((p) => <i key={p.id} style={{ width: `${(p.valor / base) * 100}%`, background: `color-mix(in oklab, ${CORES[p.cor] || CORES.cinza} 62%, white)` }} />)}
+      <div className="mt-4 flex h-3.5 gap-0.5 overflow-hidden rounded-full bg-sobre-mes/20" aria-hidden="true">
+        {partes.map((p) => <i key={p.id} style={{ width: `${(p.valor / base) * 100}%`, background: `color-mix(in oklab, ${CORES[p.cor] || CORES.cinza} var(--mes-forca), white)` }} />)}
       </div>
       <div className="mt-5 grid grid-cols-2 gap-3">
         {[[ArrowDownLeft, 'Entrou', entrou], [ArrowUpRight, 'Gastos', gastou]].map(([I, t, v]) => (
           <div key={t} className="flex items-center gap-2.5">
-            <span className="hidden size-10 shrink-0 place-items-center rounded-full bg-white/15 min-[380px]:grid"><I size={20} aria-hidden="true" /></span>
-            <span className="grid leading-tight"><span className="text-sm text-white/90">{t}</span><b className="text-lg font-semibold tracking-tight">{moeda(v)}</b></span>
+            <span className="hidden size-10 shrink-0 place-items-center rounded-full bg-sobre-mes/12 min-[380px]:grid"><I size={20} aria-hidden="true" /></span>
+            <span className="grid leading-tight"><span className="text-sm text-sobre-mes/90">{t}</span><b className="text-lg font-semibold tracking-tight">{moeda(v)}</b></span>
           </div>
         ))}
       </div>
-      {dica && <p className="mt-4 text-[15px] text-white/90">{dica}</p>}
+      {dica && <p className="mt-4 text-[15px] text-sobre-mes/90">{dica}</p>}
     </section>
   )
 }

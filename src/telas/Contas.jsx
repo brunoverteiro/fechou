@@ -18,7 +18,7 @@ function Mensais() {
       {contas.length === 0 ? <Vazio titulo="Nenhuma conta mensal" texto="Cadastre aluguel, internet ou assinatura uma vez. A conta aparece todo mês para você marcar como paga." /> : (
         <>
           <Barra parte={soma(pagas, 'out') / soma(contas, 'out')} cor="var(--bom)" />
-          <p className="mt-2 mb-3 text-sm text-fraco">{moeda(soma(pagas, 'out'))} pagos de {moeda(soma(contas, 'out'))} em {nomeMes(mes)}</p>
+          <p className="mt-2 mb-3 text-sm text-fraco">{pagas.length === contas.length ? `Fechou! ${moeda(soma(contas, 'out'))} pagos em ${nomeMes(mes)}.` : `${moeda(soma(pagas, 'out'))} pagos de ${moeda(soma(contas, 'out'))} em ${nomeMes(mes)}`}</p>
           <ul>
             {contas.map((x) => {
               const c = visao.categoria(x.cat)
