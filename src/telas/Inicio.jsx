@@ -6,7 +6,7 @@ import { diaDe, hoje, mesAtual, moeda, nomeMes, somaMes, ultimoDia } from '../li
 import { useApp } from '../partes/contexto'
 import { Rosca, SeisMeses } from '../partes/graficos'
 import Linha from '../partes/Linha'
-import { Atalho, Barra, Botao, Cartao, Selo, Titulo, Vazio } from '../partes/ui'
+import { Atalho, Barra, Botao, Cartao, NomeEditavel, Selo, Titulo, Vazio } from '../partes/ui'
 
 export function gastosPorCategoria(visao, lista) {
   const total = {}
@@ -47,36 +47,43 @@ function CartaoDoMes({ entrou, gastou, partes }) {
   )
 }
 
-function APagar({ lista }) {
-  const { visao, itens, mes, ir, salvar, abrir } = useApp()
-  const total = soma(lista, 'out')
+function APagar({ titulo, resumo, lista }) {
+  const { visao, itens, ir, salvar, abrir } = useApp()
   const hj = hoje()
   function pagar(x) {
-    if (x.kind === 'fix') return salvar(alternarPaga(itens, x.id, mes))
-    if (mes !== mesAtual()) return abrir({ tipo: 'pagar', id: x.id })
+    if (x.kind !== 'par') return salvar(alternarPaga(itens, x.id, x.mes))
+    if (x.mes !== mesAtual()) return abrir({ tipo: 'pagar', id: x.id })
     const d = visao.dividas.find((y) => y.id === x.id)
     salvar(pagarDivida(itens, d, visao.situacao(d).falta, { cents: x.cents, data: hj, pay: visao.pagamentos(d.id)[0]?.pay || 'Pix' }))
   }
+  // conta mensal de outro mês é editada em Contas, no mês dela
+  const editar = (x) => (x.kind === 'par' ? abrir({ tipo: 'divida', id: x.id }) : abrir({ tipo: 'lancar', item: x, mesDaConta: x.mes }))
   return (
     <Cartao>
-      <Titulo acao={<Atalho onClick={() => ir('contas')}>Ver contas</Atalho>}>A pagar: {moeda(total)}</Titulo>
+      <Titulo acao={<Atalho onClick={() => ir('contas')}>Ver contas</Atalho>}>{titulo}</Titulo>
+      <p className="-mt-3 mb-4 text-sm text-fraco">{resumo}</p>
       <ul className="grid gap-3">
-        {lista.slice(0, 4).map((x) => {
+        {lista.slice(0, 5).map((x) => {
           const c = visao.categoria(x.cat)
-          const venceu = x.date < hj && x.dia
+          const semDia = x.kind === 'par' && !x.dia
+          const venceu = x.date < hj && !semDia
+          const quando = x.mes === mesAtual() ? `dia ${diaDe(x.date)}` : `${diaDe(x.date)} de ${nomeMes(x.mes)}`
           return (
-            <li key={x.id} className="flex items-center gap-3">
-              <Selo icone={c.icone} cor={c.cor} />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate font-medium">{x.desc || c.name}</span>
-                <span className={`block text-sm ${venceu ? 'font-medium text-ruim' : 'text-fraco'}`}>{moeda(x.cents)}{x.dia ? `, ${venceu ? 'venceu' : 'vence'} dia ${diaDe(x.date)}` : ' neste mês'}</span>
-              </span>
-              <Botao estilo="leve" className="min-h-11 px-4 text-[15px]" onClick={() => pagar(x)}>Paguei</Botao>
+            <li key={x.id + x.mes} className="flex items-center gap-2">
+              <button type="button" onClick={() => editar(x)} className="-ml-2 flex min-w-0 flex-1 items-center gap-3 rounded-2xl px-2 py-1 text-left hover:bg-suave">
+                <Selo icone={c.icone} cor={c.cor} />
+                <span className="min-w-0 flex-1">
+                  <NomeEditavel>{x.desc || c.name}</NomeEditavel>
+                  <span className="block text-sm">{moeda(x.cents)}{x.of && <span className="text-fraco">, {x.n} de {x.of}</span>}</span>
+                  <span className={`block text-sm ${venceu ? 'font-medium text-ruim' : 'text-fraco'}`}>{semDia ? `Em ${nomeMes(x.mes)}` : `${venceu ? 'Venceu' : 'Vence'} ${quando}`}</span>
+                </span>
+              </button>
+              <Botao estilo="leve" className="min-h-11 shrink-0 px-4 text-[15px]" onClick={() => pagar(x)}>Paguei</Botao>
             </li>
           )
         })}
       </ul>
-      {lista.length > 4 && <p className="mt-3 text-sm text-fraco">E mais {lista.length - 4} em Contas.</p>}
+      {lista.length > 5 && <p className="mt-3 text-sm text-fraco">E mais {lista.length - 5} em Contas.</p>}
     </Cartao>
   )
 }
@@ -87,7 +94,9 @@ export default function Inicio() {
   const entrou = soma(lista, 'in')
   const gastou = soma(lista, 'out')
   const partes = gastosPorCategoria(visao, lista)
-  const aPagar = visao.aPagar(mes)
+  const atual = mes === mesAtual()
+  const { lista: proximas, ate } = visao.proximas()
+  const abertas = atual ? proximas : mes > mesAtual() ? visao.abertasDo(mes) : []
   const meses = [-5, -4, -3, -2, -1, 0].map((k) => somaMes(mes, k)).map((m) => ({ mes: m, entrou: soma(visao.doMes(m), 'in'), gastou: soma(visao.doMes(m), 'out') }))
   const temHistorico = meses.some((m) => m.entrou || m.gastou)
 
@@ -104,7 +113,9 @@ export default function Inicio() {
             </Vazio>
           </Cartao>
         )}
-        {aPagar.length > 0 && <APagar lista={aPagar} />}
+        {abertas.length > 0 && (
+          <APagar lista={abertas} titulo={atual ? 'Próximas contas' : `A pagar em ${nomeMes(mes)}`} resumo={atual ? `${moeda(soma(abertas, 'out'))} até ${diaDe(ate)} de ${nomeMes(ate)}` : moeda(soma(abertas, 'out'))} />
+        )}
         {temHistorico && (
           <Cartao className="order-4 lg:order-none">
             <Titulo>Seis meses até {nomeMes(mes)}</Titulo>

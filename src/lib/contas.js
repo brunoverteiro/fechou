@@ -1,12 +1,22 @@
-import { dataNoMes, mesAtual, somaMes } from './dinheiro'
+import { dataNoMes, hoje, mesAtual, paraTexto, somaMes } from './dinheiro'
 import { lerCategorias, SEM_CATEGORIA } from './categorias'
 
 /* Tipos de item guardados no banco (campo kind):
-   tx   = lançamento (type "out" gasto, "in" receita)
+   tx   = lançamento (type "out" gasto, "in" receita). Parcela tem g, n e of; pg = já foi paga
    fix  = conta que se repete todo mês; pm = meses já pagos, skip = meses pulados
    debt = dívida; cada pagamento é um tx com o campo debt
    cat  = categoria alterada ou criada */
 export const estaPaga = (fixa, mes) => (fixa.pm || []).includes(mes)
+
+// Lançamento que precisa ser marcado como pago: parcela, ou gasto cadastrado com data futura.
+export function pagavel(x) {
+  if (x.kind !== 'tx' || x.type !== 'out' || x.debt) return false
+  if ('pg' in x) return true
+  const criado = x.at > 1e12 ? paraTexto(new Date(x.at)) : null
+  if (!criado) return x.date > hoje()
+  return x.of ? x.date >= criado : x.date > criado
+}
+export const emAberto = (x, mes) => x.kind === 'par' || (x.kind === 'fix' && x.type === 'out' && !estaPaga(x, mes)) || (pagavel(x) && !x.pg)
 export const soma = (lista, tipo) => lista.reduce((s, x) => s + (x.type === tipo ? x.cents : 0), 0)
 
 export function montarVisao(itens) {
@@ -59,6 +69,18 @@ export function montarVisao(itens) {
     return resto <= 0 ? { vezes, fim } : null
   }
 
+  // Compras parceladas que ainda têm parcela em aberto.
+  const grupos = {}
+  for (const x of Object.values(porMes).flat()) if (x.of && x.type === 'out') (grupos[x.g] ??= []).push(x)
+  const parcelados = Object.values(grupos)
+    .map((l) => {
+      l.sort((a, b) => a.n - b.n)
+      const abertas = l.filter((x) => emAberto(x))
+      return { id: l[0].g, itens: l, proxima: abertas[0], ultima: l.at(-1), pagas: l.length - abertas.length, falta: soma(abertas, 'out'), total: soma(l, 'out') }
+    })
+    .filter((p) => p.proxima)
+    .sort((a, b) => a.proxima.date.localeCompare(b.proxima.date))
+
   const guardado = {}
   function doMes(mes) {
     return (guardado[mes] ??= [
@@ -72,12 +94,27 @@ export function montarVisao(itens) {
     ].sort((a, b) => b.date.localeCompare(a.date) || (b.at || 0) - (a.at || 0)))
   }
 
+  const abertasDo = (mes) => doMes(mes).filter((x) => emAberto(x, mes)).map((x) => ({ ...x, mes })).sort((a, b) => a.date.localeCompare(b.date))
+
+  // O que vence nos próximos 30 dias, mais o que ficou sem pagar no mês passado.
+  function proximas() {
+    const limite = new Date()
+    limite.setDate(limite.getDate() + 30)
+    const ate = paraTexto(limite)
+    const lista = [
+      ...abertasDo(somaMes(mesAtual(), -1)).filter((x) => x.kind !== 'par'),
+      ...abertasDo(mesAtual()),
+      ...abertasDo(somaMes(mesAtual(), 1)).filter((x) => x.date <= ate),
+    ]
+    return { lista, ate }
+  }
+
   return {
-    cats, dividas, fixas, situacao, pagoNoMes, parcelaDo, previsao, doMes,
+    cats, dividas, fixas, parcelados, situacao, pagoNoMes, parcelaDo, previsao, doMes,
     vazio: !Object.values(itens).some((d) => d.kind !== 'cat'),
     mesesComDados: Object.keys(porMes),
     categoria: (id) => cats[id] || SEM_CATEGORIA,
     pagamentos: (id) => Object.values(porMes).flat().filter((x) => x.debt === id).sort((a, b) => b.date.localeCompare(a.date) || b.at - a.at),
-    aPagar: (mes) => (mes < mesAtual() ? [] : doMes(mes).filter((x) => x.kind === 'par' || (x.kind === 'fix' && x.type === 'out' && !estaPaga(x, mes)))).slice().sort((a, b) => a.date.localeCompare(b.date)),
+    abertasDo, proximas,
   }
 }

@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef } from 'react'
-import { Check, X } from 'lucide-react'
+import { Check, Pencil, X } from 'lucide-react'
 import { centavos, semSimbolo } from '../lib/dinheiro'
 import { CORES, ICONES } from '../lib/categorias'
 
@@ -98,6 +98,14 @@ export const Marcar = ({ marcado, ...p }) => (
   <button type="button" aria-pressed={marcado} className="grid size-11 shrink-0 place-items-center" {...p}>
     <span className={`grid size-7 place-items-center rounded-full border-2 transition-colors ${marcado ? 'border-bom bg-bom text-cartao' : 'border-campo'}`}>{marcado && <Check size={17} strokeWidth={3} />}</span>
   </button>
+)
+
+// Nome com o lápis ao lado: tudo que tem lápis abre para editar
+export const NomeEditavel = ({ children }) => (
+  <span className="flex min-w-0 items-center gap-1.5 font-medium">
+    <span className="truncate">{children}</span>
+    <Pencil size={14} className="shrink-0 text-fraco" role="img" aria-label="Editar" />
+  </span>
 )
 
 export const Vazio = ({ titulo, texto, children }) => (

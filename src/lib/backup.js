@@ -1,4 +1,4 @@
-import { estaPaga } from './contas'
+import { emAberto, pagavel } from './contas'
 import { mesAtual, somaMes } from './dinheiro'
 
 const MARCA = 'controle-de-gastos-v1'
@@ -26,7 +26,7 @@ export function textoPlanilha(visao) {
     for (const x of visao.doMes(m).filter((x) => x.kind !== 'par').reverse())
       linhas.push([
         x.date.split('-').reverse().join('/'), x.type === 'in' ? 'Receita' : 'Gasto', visao.categoria(x.cat).name, x.desc,
-        (x.cents / 100).toFixed(2).replace('.', ','), x.pay, x.of ? `${x.n} de ${x.of}` : '', x.kind === 'fix' && x.type === 'out' ? (estaPaga(x, m) ? 'Paga' : 'A pagar') : '',
+        (x.cents / 100).toFixed(2).replace('.', ','), x.pay, x.of ? `${x.n} de ${x.of}` : '', (x.kind === 'fix' && x.type === 'out') || pagavel(x) ? (emAberto(x, m) ? 'A pagar' : 'Paga') : '',
       ])
   return '\ufeff' + linhas.map((l) => l.map(celula).join(';')).join('\r\n')
 }
@@ -55,7 +55,7 @@ export function lerBackup(texto) {
     if (!(Number.isSafeInteger(d.cents) && d.cents > 0)) continue
     const base = { kind: d.kind, type: d.type, cents: d.cents, cat: String(d.cat), desc: String(d.desc || '').slice(0, 80), pay: String(d.pay || '').slice(0, 20), at: +d.at || 0 }
     if (d.kind === 'tx' && /^\d{4}-\d{2}-\d{2}$/.test(d.date))
-      saida[id] = { ...base, date: d.date, ...(d.of ? { g: String(d.g), n: +d.n, of: +d.of } : {}), ...(d.debt ? { debt: String(d.debt) } : {}), ...(d.q ? { q: true } : {}) }
+      saida[id] = { ...base, date: d.date, ...(d.of ? { g: String(d.g), n: +d.n, of: +d.of } : {}), ...(d.debt ? { debt: String(d.debt) } : {}), ...(d.q ? { q: true } : {}), ...('pg' in d ? { pg: !!d.pg } : {}) }
     else if (d.kind === 'fix' && mes.test(d.start))
       saida[id] = { ...base, start: d.start, day: +d.day || 1, ...(mes.test(d.end || '') ? { end: d.end } : {}), skip: meses(d.skip), pm: meses(d.pm) }
   }

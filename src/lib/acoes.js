@@ -61,8 +61,21 @@ export function apagarLancamento(itens, item, eProximas) {
   return { ch, msg: 'Lançamento apagado' }
 }
 
+// Muda esta parcela e as próximas; o dia novo vale para os meses seguintes.
+export function editarParcelas(itens, item, { data, repete, vezes, ...base }) {
+  const ch = {}
+  for (const id in itens) {
+    const x = itens[id]
+    if (x.g !== item.g || x.n < item.n) continue
+    ch[id] = { ...x, ...base, date: x.n === item.n ? data : dataNoMes(somaMes(data.slice(0, 7), x.n - item.n), diaDe(data)) }
+    if (x.n !== item.n) x.pg === undefined ? delete ch[id].pg : (ch[id].pg = x.pg)
+  }
+  return { ch, msg: 'Parcelas atualizadas' }
+}
+
 export function alternarPaga(itens, id, mes) {
   const f = itens[id]
+  if (f.kind === 'tx') return { ch: { [id]: { ...f, pg: !f.pg } }, msg: f.pg ? 'Voltou para a pagar' : f.of ? `Parcela ${f.n} de ${f.of} paga` : 'Marcado como pago' }
   const pm = f.pm || []
   const paga = pm.includes(mes)
   return { ch: { [id]: { ...f, pm: paga ? pm.filter((m) => m !== mes) : [...pm, mes] } }, msg: paga ? 'Voltou para a pagar' : 'Marcada como paga' }

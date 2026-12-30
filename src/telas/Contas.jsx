@@ -3,7 +3,7 @@ import { alternarPaga, pagarDivida } from '../lib/acoes'
 import { estaPaga, soma } from '../lib/contas'
 import { dataBR, diaDe, hoje, mesAtual, mesEAno, moeda, nomeMes } from '../lib/dinheiro'
 import { useApp } from '../partes/contexto'
-import { Atalho, Barra, Botao, Cartao, Marcar, Selo, Titulo, Vazio } from '../partes/ui'
+import { Atalho, Barra, Botao, Cartao, Marcar, NomeEditavel, Selo, Titulo, Vazio } from '../partes/ui'
 
 const Adicionar = (p) => <Atalho className="inline-flex items-center gap-1" {...p}><Plus size={18} />Adicionar</Atalho>
 
@@ -29,7 +29,7 @@ function Mensais() {
                   <button type="button" onClick={() => abrir({ tipo: 'lancar', item: x })} className="-ml-2 flex min-w-0 flex-1 items-center gap-3 rounded-2xl px-2 py-2.5 text-left hover:bg-suave">
                     <Selo icone={c.icone} cor={c.cor} />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-medium">{x.desc || c.name}</span>
+                      <NomeEditavel>{x.desc || c.name}</NomeEditavel>
                       <span className={`block text-sm ${venceu ? 'font-medium text-ruim' : 'text-fraco'}`}>{paga ? 'Paga' : `${venceu ? 'Venceu' : 'Vence'} dia ${diaDe(x.date)}`}</span>
                     </span>
                     <b className="shrink-0 font-semibold">{moeda(x.cents)}</b>
@@ -41,6 +41,47 @@ function Mensais() {
           </ul>
         </>
       )}
+    </Cartao>
+  )
+}
+
+const Lapis = ({ nome, ...p }) => <button type="button" aria-label={`Editar ${nome}`} className="grid size-11 shrink-0 place-items-center rounded-full bg-suave text-texto hover:brightness-95" {...p}><Pencil size={18} /></button>
+
+function Parcelado({ p }) {
+  const { visao, itens, abrir, salvar } = useApp()
+  const { proxima: x, ultima } = p
+  const c = visao.categoria(x.cat)
+  const nome = x.desc || c.name
+  const venceu = x.date < hoje()
+  return (
+    <article className="grid gap-3 border-t border-linha py-5 first:border-0 first:pt-1 last:pb-0">
+      <div className="flex items-center gap-3">
+        <Selo icone={c.icone} cor={c.cor} />
+        <div className="min-w-0 flex-1">
+          <h3 className="truncate font-medium">{nome}</h3>
+          <p className="text-sm text-fraco">{x.of}x de {moeda(x.cents)}</p>
+        </div>
+        <Lapis nome={nome} onClick={() => abrir({ tipo: 'lancar', item: x })} />
+      </div>
+      <p className="text-2xl leading-none font-semibold tracking-tight">Faltam {moeda(p.falta)}</p>
+      <Barra parte={p.pagas / p.itens.length} />
+      <p className="text-sm text-fraco">
+        <span className={venceu ? 'font-medium text-ruim' : ''}>Parcela {x.n} de {x.of} {venceu ? 'venceu' : 'vence'} em {dataBR(x.date)}.</span>
+        {ultima.n !== x.n && ` Termina em ${mesEAno(ultima.date)}.`}
+      </p>
+      <Botao onClick={() => salvar(alternarPaga(itens, x.id))}>Paguei {moeda(x.cents)}</Botao>
+    </article>
+  )
+}
+
+function Parcelas() {
+  const { visao, abrir } = useApp()
+  const total = visao.parcelados.reduce((s, p) => s + p.falta, 0)
+  return (
+    <Cartao>
+      <Titulo acao={<Adicionar onClick={() => abrir({ tipo: 'lancar', inicial: { type: 'out', repete: 'parcelado' } })} id="nova-parcela" />}>{total ? `Parcelas: ${moeda(total)}` : 'Parcelas'}</Titulo>
+      {visao.parcelados.length === 0 && <Vazio titulo="Nenhuma parcela em aberto" texto="Compras parceladas aparecem aqui, com a próxima parcela pronta para marcar como paga." />}
+      {visao.parcelados.map((p) => <Parcelado key={p.id} p={p} />)}
     </Cartao>
   )
 }
@@ -66,7 +107,7 @@ function Divida({ d }) {
           <h3 className="truncate font-medium">{d.name}</h3>
           <p className="text-sm text-fraco">Total de {moeda(d.total)}</p>
         </div>
-        <button type="button" onClick={() => abrir({ tipo: 'divida', id: d.id })} aria-label={`Editar ${d.name}`} className="grid size-11 place-items-center rounded-full text-fraco hover:bg-suave hover:text-texto"><Pencil size={18} /></button>
+        <Lapis nome={d.name} onClick={() => abrir({ tipo: 'divida', id: d.id })} />
       </div>
       <p className="text-2xl leading-none font-semibold tracking-tight">Faltam {moeda(falta)}</p>
       <Barra parte={pago / d.total} />
@@ -106,7 +147,7 @@ function Dividas() {
             return (
               <button key={d.id} type="button" onClick={() => abrir({ tipo: 'divida', id: d.id })} className="-mx-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-2xl px-2 py-2.5 text-left hover:bg-suave">
                 <Selo icone="divida" cor="verde" />
-                <span><span className="block font-medium">{d.name}</span><span className="block text-sm text-fraco">{moeda(pago)} pagos{ultimo && `, quitada em ${dataBR(ultimo.date)}`}{falta > 0 && `, ${moeda(falta)} de desconto`}</span></span>
+                <span className="min-w-0"><NomeEditavel>{d.name}</NomeEditavel><span className="block text-sm text-fraco">{moeda(pago)} pagos{ultimo && `, quitada em ${dataBR(ultimo.date)}`}{falta > 0 && `, ${moeda(falta)} de desconto`}</span></span>
               </button>
             )
           })}
@@ -119,7 +160,10 @@ function Dividas() {
 export default function Contas() {
   return (
     <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2 lg:gap-5">
-      <Mensais />
+      <div className="grid grid-cols-1 gap-4 lg:gap-5">
+        <Mensais />
+        <Parcelas />
+      </div>
       <Dividas />
     </div>
   )

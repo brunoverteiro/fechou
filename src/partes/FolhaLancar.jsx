@@ -1,18 +1,22 @@
 import { useState } from 'react'
-import { apagarFixa, apagarLancamento, criarLancamento, editarFixa, editarLancamento, parcelas } from '../lib/acoes'
+import { apagarFixa, apagarLancamento, criarLancamento, editarFixa, editarLancamento, editarParcelas, parcelas } from '../lib/acoes'
+import { pagavel } from '../lib/contas'
 import { diaDe, hoje, mesAtual, moeda, nomeMes } from '../lib/dinheiro'
 import { useApp } from './contexto'
 import { Abas, Botao, Campo, CampoValor, Escolha, Folha, Selo } from './ui'
 
 export const PAGAMENTOS = ['Pix', 'Crédito', 'Débito', 'Dinheiro', 'Boleto']
 
-export default function FolhaLancar({ item, inicial = {}, aoFechar }) {
-  const { visao, itens, mes, setMes, salvar } = useApp()
+export default function FolhaLancar({ item, inicial = {}, mesDaConta, aoFechar }) {
+  const { visao, itens, mes: mesAberto, setMes, salvar } = useApp()
+  const mes = mesDaConta || mesAberto
   const fixa = item?.kind === 'fix'
+  const temProximas = item?.of && item.n < item.of // parcela com outras depois dela
+  const podeMarcar = item && pagavel(item)
   const deDivida = !!item?.debt // pagamento de dívida: tipo e categoria não mudam
   const [f, setF] = useState(() => ({
     type: item?.type || inicial.type || 'out', cents: item?.cents || 0, cat: item?.cat || '', desc: item?.desc || '', pay: item?.pay || 'Pix',
-    data: item?.date || (mes === mesAtual() ? hoje() : `${mes}-01`), repete: inicial.repete || 'uma', vezes: '2',
+    data: item?.date || (mes === mesAtual() ? hoje() : `${mes}-01`), repete: inicial.repete || 'uma', vezes: '2', pg: !!item?.pg,
   }))
   const [erro, setErro] = useState('')
   const muda = (m) => { setF((a) => ({ ...a, ...m })); setErro('') }
@@ -20,7 +24,7 @@ export default function FolhaLancar({ item, inicial = {}, aoFechar }) {
   const nm = nomeMes(mes)
   const n = parcelas(f.vezes)
 
-  async function fazer(acao, novoMes = mes) {
+  async function fazer(acao, novoMes = mesAberto) {
     aoFechar()
     setMes(novoMes)
     await salvar(acao)
@@ -29,14 +33,17 @@ export default function FolhaLancar({ item, inicial = {}, aoFechar }) {
     if (!f.cents) return setErro('Digite o valor.')
     if (!f.cat) return setErro('Escolha uma categoria.')
     if (!f.data) return setErro('Escolha a data.')
-    const campos = { ...f, desc: f.desc.trim() }
+    const { pg, ...resto } = f
+    const campos = { ...resto, desc: f.desc.trim(), ...(podeMarcar ? { pg } : {}) }
     if (!item) return fazer(criarLancamento(campos), f.data.slice(0, 7))
     if (fixa) return fazer(editarFixa(itens, item, campos, mes, soEste))
-    fazer(editarLancamento(itens, item, campos), f.data.slice(0, 7))
+    if (temProximas && !soEste) return fazer(editarParcelas(itens, item, campos))
+    // mudou a data de mês: acompanha o lançamento
+    fazer(editarLancamento(itens, item, campos), f.data === item.date ? mesAberto : f.data.slice(0, 7))
   }
 
   return (
-    <Folha titulo={!item ? 'Lançar' : fixa ? 'Editar conta mensal' : deDivida ? 'Editar pagamento' : item.type === 'in' ? 'Editar receita' : 'Editar gasto'} aoFechar={aoFechar}>
+    <Folha titulo={!item ? 'Lançar' : fixa ? 'Editar conta mensal' : item.of ? `Editar parcela ${item.n} de ${item.of}` : deDivida ? 'Editar pagamento' : item.type === 'in' ? 'Editar receita' : 'Editar gasto'} aoFechar={aoFechar}>
       <form className="grid gap-5" noValidate onSubmit={(e) => { e.preventDefault(); gravar(false) }}>
         {!deDivida && <Abas nome="Tipo" opcoes={[['out', 'Gasto'], ['in', 'Receita']]} valor={f.type} aoMudar={(type) => muda({ type, cat: '' })} />}
         <CampoValor rotulo={f.repete === 'parcelado' ? 'Valor total da compra' : 'Valor em reais'} grande valor={f.cents} aoMudar={(cents) => muda({ cents })} autoFocus={!item} id="valor" />
@@ -64,9 +71,15 @@ export default function FolhaLancar({ item, inicial = {}, aoFechar }) {
             {f.repete === 'mensal' && f.data && <p className="text-sm text-fraco">Entra sozinho em todos os meses, no dia {diaDe(f.data)}.</p>}
           </div>
         )}
+        {podeMarcar && (
+          <label className="flex min-h-12 items-center gap-3 font-medium">
+            <input type="checkbox" checked={f.pg} onChange={(e) => muda({ pg: e.target.checked })} className="size-6 accent-marca" id="ja-paguei" /> {item.of ? 'Já paguei esta parcela' : 'Já paguei'}
+          </label>
+        )}
         {erro && <p role="alert" className="font-medium text-ruim">{erro}</p>}
         <div className="grid gap-2">
-          <Botao type="submit" className="min-h-14 text-lg">{fixa ? `Salvar de ${nm} em diante` : 'Salvar'}</Botao>
+          <Botao type="submit" className="min-h-14 text-lg">{fixa ? `Salvar de ${nm} em diante` : temProximas ? 'Salvar nesta e nas próximas' : 'Salvar'}</Botao>
+          {temProximas && <Botao estilo="borda" onClick={() => gravar(true)}>Salvar só nesta</Botao>}
           {fixa && <Botao estilo="borda" onClick={() => gravar(true)}>Salvar só em {nm}</Botao>}
           {fixa && <Botao estilo="perigo" onClick={() => fazer(apagarFixa(itens, item, mes, false))}>Finalizar a partir de {nm}</Botao>}
           {fixa && <Botao estilo="perigo" onClick={() => fazer(apagarFixa(itens, item, mes, true))}>Apagar só em {nm}</Botao>}

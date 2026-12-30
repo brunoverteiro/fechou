@@ -1,9 +1,9 @@
 import { useRef } from 'react'
-import { ChevronRight, Download, FileSpreadsheet, LogOut, Plus, Upload } from 'lucide-react'
+import { Download, FileSpreadsheet, LogOut, Plus, Upload } from 'lucide-react'
 import { baixar, lerBackup, textoBackup, textoPlanilha } from '../lib/backup'
 import { hoje, moeda } from '../lib/dinheiro'
 import { useApp } from '../partes/contexto'
-import { Abas, Atalho, Cartao, Selo, Titulo } from '../partes/ui'
+import { Abas, Atalho, Cartao, NomeEditavel, Selo, Titulo } from '../partes/ui'
 
 const PALETAS = [['grafite', 'Grafite', ['#292b2f', '#c9cacd', '#d9a441']], ['azul', 'Azul', ['#2547f4', '#7ef0bf', '#12151c']]]
 
@@ -17,8 +17,7 @@ function Categorias({ tipo, titulo }) {
       {Object.values(visao.cats).filter((c) => c.type === tipo && !c.off).map((c) => (
         <button key={c.id} type="button" onClick={() => abrir({ tipo: 'categoria', id: c.id })} className="-mx-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-2xl px-2 py-2 text-left hover:bg-suave">
           <Selo icone={c.icone} cor={c.cor} />
-          <span className="min-w-0 flex-1"><span className="block truncate font-medium">{c.name}</span>{c.limit > 0 && <span className="block text-sm text-fraco">Limite de {moeda(c.limit)} por mês</span>}</span>
-          <ChevronRight size={20} className="text-fraco" aria-hidden="true" />
+          <span className="min-w-0 flex-1"><NomeEditavel>{c.name}</NomeEditavel>{c.limit > 0 && <span className="block text-sm text-fraco">Limite de {moeda(c.limit)} por mês</span>}</span>
         </button>
       ))}
     </Cartao>
