@@ -69,10 +69,20 @@ export function Escolha({ rotulo, opcoes, ...p }) {
   return (
     <label className="grid min-w-0 content-start gap-1.5">
       <span className="text-[15px] font-medium">{rotulo}</span>
-      <select className={`${CAMPO} text-base`} {...p}>{opcoes.map((o) => <option key={o}>{o}</option>)}</select>
+      <select className={`${CAMPO} text-base`} {...p}>{opcoes.map((o) => (Array.isArray(o) ? <option key={o[0]} value={o[0]}>{o[1]}</option> : <option key={o}>{o}</option>))}</select>
     </label>
   )
 }
+export const EscolhaCor = ({ valor, aoMudar }) => (
+  <fieldset>
+    <legend className="mb-2 text-[15px] font-medium">Cor</legend>
+    <div className="flex flex-wrap gap-1">
+      {Object.entries(CORES).map(([k, v], i) => (
+        <button key={k} type="button" aria-label={`Cor ${i + 1}`} aria-pressed={valor === k} onClick={() => aoMudar(k)} className={`grid size-11 place-items-center rounded-full border-2 ${valor === k ? 'border-texto' : 'border-transparent'}`}><i className="size-7 rounded-full" style={{ background: v }} /></button>
+      ))}
+    </div>
+  </fieldset>
+)
 // Digita só números e a vírgula anda sozinha, como em app de banco
 export function CampoValor({ rotulo, valor, aoMudar, grande, ...p }) {
   return <Campo rotulo={rotulo} inputMode="numeric" autoComplete="off" placeholder="0,00" value={semSimbolo(valor)} onChange={(e) => aoMudar(centavos(e.target.value))} className={grande ? 'min-h-18 text-4xl font-semibold tracking-tight' : 'text-base'} {...p} />

@@ -10,12 +10,20 @@ export default function Extrato() {
   const { visao, mes, filtroCat, verCategoria, abrir } = useApp()
   const [tipo, setTipo] = useState('tudo')
   const [busca, setBusca] = useState('')
-  const todos = visao.doMes(mes)
   const q = busca.trim().toLowerCase()
-  const lista = todos.filter((x) => (tipo === 'tudo' || x.type === tipo) && (!filtroCat || x.cat === filtroCat) && (!q || `${x.desc} ${visao.categoria(x.cat).name} ${x.pay}`.toLowerCase().includes(q)))
+  const contam = visao.doMes(mes)
+  // compras no cartão feitas neste mês que contam em outro, o da fatura
+  const emOutroMes = visao.comprasEm(mes).filter((x) => x.fatura !== mes)
+  // sem filtro, as compras de cada cartão ficam dentro da linha da fatura
+  const detalhar = filtroCat || q
+  const todos = [...(detalhar ? contam : [...contam.filter((x) => !x.card), ...visao.faturasDo(mes)]), ...emOutroMes].sort((a, b) => b.date.localeCompare(a.date) || (b.at || 0) - (a.at || 0))
+  const conta = (x) => !x.card || x.fatura === mes
+  const lista = todos.filter((x) => (tipo === 'tudo' || x.type === tipo) && (!filtroCat || x.cat === filtroCat) && (!q || `${x.desc} ${visao.categoria(x.cat).name} ${x.pay} ${x.card ? visao.cartoes[x.card].name : ''}`.toLowerCase().includes(q)))
   const dias = {}
   for (const x of lista) (dias[x.date] ??= []).push(x)
-  const filtrado = filtroCat || q || tipo !== 'tudo'
+  const filtrado = detalhar || tipo !== 'tudo'
+  const gastos = soma(lista.filter(conta), 'out')
+  const outroMes = soma(lista.filter((x) => !conta(x)), 'out')
 
   return (
     <div className="mx-auto grid max-w-3xl grid-cols-1 gap-4">
@@ -34,11 +42,11 @@ export default function Extrato() {
           )
         ) : (
           <>
-            {filtrado && <p className="mb-3 text-fraco">{lista.length} {lista.length === 1 ? 'lançamento' : 'lançamentos'}{soma(lista, 'out') > 0 && `, ${moeda(soma(lista, 'out'))} em gastos`}{soma(lista, 'in') > 0 && `, ${moeda(soma(lista, 'in'))} em receitas`}</p>}
+            {filtrado && <p className="mb-3 text-fraco">{lista.length} {lista.length === 1 ? 'lançamento' : 'lançamentos'}{gastos > 0 && `, ${moeda(gastos)} em gastos`}{outroMes > 0 && `, ${moeda(outroMes)} em faturas de outro mês`}{soma(lista, 'in') > 0 && `, ${moeda(soma(lista, 'in'))} em receitas`}</p>}
             {Object.entries(dias).map(([data, xs], i) => (
               <section key={data} className={i ? 'mt-5' : ''}>
-                <h2 className="mb-1 flex justify-between gap-3 text-sm font-medium text-fraco"><span>{nomeDia(data)}</span>{xs.length > 1 && soma(xs, 'out') > 0 && <span>{moeda(soma(xs, 'out'))}</span>}</h2>
-                {xs.map((x) => <Linha key={x.id} item={x} />)}
+                <h2 className="mb-1 flex justify-between gap-3 text-sm font-medium text-fraco"><span>{nomeDia(data)}</span>{xs.length > 1 && soma(xs.filter(conta), 'out') > 0 && <span>{moeda(soma(xs.filter(conta), 'out'))}</span>}</h2>
+                {xs.map((x) => <Linha key={x.id + (x.fatura || '')} item={x} />)}
               </section>
             ))}
           </>

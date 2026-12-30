@@ -1,4 +1,5 @@
-import { dataNoMes, diaDe, hoje, mesAtual, somaMes } from './dinheiro'
+import { faturaDe, venceEm } from './cartoes'
+import { dataNoMes, diaDe, difMes, hoje, mesAtual, somaMes } from './dinheiro'
 
 // Dados inventados para a demonstração. Nada disto vai para o banco.
 export function dadosDeExemplo() {
@@ -6,14 +7,25 @@ export function dadosDeExemplo() {
   const atual = mesAtual()
   const dia = diaDe(hoje())
   let k = 0
+  const cartao = { kind: 'card', name: 'Cartão principal', fecha: 3, vence: 10, limit: 300000, cor: 'violeta', off: false, at: 1 }
+  d['k-ex1'] = cartao
+  const noCartao = (pay, date) => {
+    if (pay !== 'Crédito') return {}
+    const fat = faturaDe(cartao, date)
+    return { card: 'k-ex1', fat, pg: venceEm(cartao, fat) < hoje() }
+  }
   const tx = (m, dd, type, cat, cents, desc, pay, extra) => {
     if (m === atual && dd > dia) return
-    d[`t-ex${++k}`] = { kind: 'tx', type, cat: `c-${cat}`, cents: Math.round(cents), desc, pay, date: dataNoMes(m, dd), at: k, ...extra }
+    d[`t-ex${++k}`] = { kind: 'tx', type, cat: `c-${cat}`, cents: Math.round(cents), desc, pay, date: dataNoMes(m, dd), at: k, ...noCartao(pay, dataNoMes(m, dd)), ...extra }
   }
   const fixa = (dd, type, cat, cents, desc, pay, atrasada) => {
     const pm = [-5, -4, -3, -2, -1].map((i) => somaMes(atual, i))
     if (dd <= dia && !atrasada) pm.push(atual)
     d[`f-ex${++k}`] = { kind: 'fix', type, cat: `c-${cat}`, cents, desc, pay, day: dd, start: somaMes(atual, -5), at: k, pm }
+    if (pay === 'Crédito') {
+      const fat = difMes(atual, faturaDe(cartao, dataNoMes(atual, dd)))
+      Object.assign(d[`f-ex${k}`], { card: 'k-ex1', fat, pm: pm.filter((m) => venceEm(cartao, somaMes(m, fat)) < hoje()) })
+    }
   }
   fixa(5, 'in', 'salario', 320000, 'Salário', 'Pix')
   fixa(8, 'out', 'moradia', 95000, 'Aluguel', 'Boleto')
@@ -33,7 +45,7 @@ export function dadosDeExemplo() {
     tx(m, 24, 'out', 'lanche', 11680 + a, 'Churrasco', 'Pix')
   })
   for (let i = 1; i <= 10; i++)
-    d[`t-exp${i}`] = { kind: 'tx', type: 'out', cat: 'c-educacao', cents: 18990, desc: 'Notebook', pay: 'Crédito', date: dataNoMes(somaMes(atual, i - 4), 10), g: 'exp', n: i, of: 10, at: i }
+    d[`t-exp${i}`] = { kind: 'tx', type: 'out', cat: 'c-educacao', cents: 18990, desc: 'Notebook', pay: 'Crédito', date: dataNoMes(somaMes(atual, i - 4), 10), g: 'exp', n: i, of: 10, at: i, ...noCartao('Crédito', dataNoMes(somaMes(atual, i - 4), 10)) }
   const divida = (id, name, total, parc, day, meses, pagas) => {
     d[`d-${id}`] = { kind: 'debt', name, total, paid0: 0, parc, day, start: somaMes(atual, -meses), closed: false, at: ++k }
     for (const [i, dd, v] of pagas) tx(somaMes(atual, i), dd, 'out', 'dividas', v, name, 'Pix', { debt: `d-${id}` })

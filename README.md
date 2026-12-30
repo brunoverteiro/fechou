@@ -8,6 +8,7 @@ Site: https://brunoverteiro.github.io/fechou/
 
 - Lançamento de gastos e receitas, uma vez, parcelado ou todo mês
 - Contas mensais com marcação de paga
+- Cartões de crédito com fatura, limite e parcelas
 - Dívidas com pagamento parcial e quitação automática
 - Limite por categoria, gráficos do mês e dos últimos seis meses
 - Login e dados sincronizados entre aparelhos

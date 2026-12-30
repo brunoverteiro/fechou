@@ -1,5 +1,5 @@
 import {
-  Baby, BookOpen, Briefcase, Car, Coins, Dumbbell, Fuel, Gamepad2, Gift, GraduationCap, HandCoins, HeartPulse, House, Lightbulb,
+  Baby, BookOpen, Briefcase, Car, Coins, CreditCard, Dumbbell, Fuel, Gamepad2, Gift, GraduationCap, HandCoins, HeartPulse, House, Lightbulb,
   Music, Package, PawPrint, PiggyBank, Plane, Shirt, ShoppingCart, Smartphone, Tv, Utensils, Wallet, Wrench,
 } from 'lucide-react'
 
@@ -7,7 +7,7 @@ export const ICONES = {
   casa: House, mercado: ShoppingCart, luz: Lightbulb, carro: Car, comida: Utensils, saude: HeartPulse, escola: GraduationCap,
   jogo: Gamepad2, tv: Tv, roupa: Shirt, divida: HandCoins, pacote: Package, carteira: Wallet, ferramenta: Wrench, moedas: Coins,
   cofre: PiggyBank, pet: PawPrint, viagem: Plane, presente: Gift, treino: Dumbbell, celular: Smartphone, combustivel: Fuel,
-  bebe: Baby, musica: Music, trabalho: Briefcase, livro: BookOpen,
+  bebe: Baby, musica: Music, trabalho: Briefcase, livro: BookOpen, cartao: CreditCard,
 }
 
 // Os valores de cada cor ficam no index.css, porque mudam com o tema.

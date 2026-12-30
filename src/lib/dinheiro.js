@@ -15,6 +15,8 @@ export const somaMes = (mes, k) => {
   const [a, m] = mes.split('-').map(Number)
   return paraTexto(new Date(a, m - 1 + k, 1)).slice(0, 7)
 }
+// Quantos meses de a até b
+export const difMes = (a, b) => (b.slice(0, 4) - a.slice(0, 4)) * 12 + (b.slice(5, 7) - a.slice(5, 7))
 export const ultimoDia = (mes) => {
   const [a, m] = mes.split('-').map(Number)
   return new Date(a, m, 0).getDate()

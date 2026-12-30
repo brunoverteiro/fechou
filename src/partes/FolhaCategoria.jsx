@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { salvarCategoria } from '../lib/acoes'
-import { CORES, ICONES } from '../lib/categorias'
+import { ICONES } from '../lib/categorias'
 import { useApp } from './contexto'
-import { Botao, Campo, CampoValor, Folha, Selo } from './ui'
+import { Botao, Campo, CampoValor, EscolhaCor, Folha, Selo } from './ui'
 
 export default function FolhaCategoria({ id, tipoCat, aoFechar }) {
   const { visao, salvar } = useApp()
@@ -23,14 +23,7 @@ export default function FolhaCategoria({ id, tipoCat, aoFechar }) {
           <div className="flex-1"><Campo rotulo="Nome" value={c.name} onChange={(e) => muda({ name: e.target.value })} maxLength={30} autoComplete="off" autoFocus={!id} id="cat-nome" /></div>
         </div>
         {c.type === 'out' && <CampoValor rotulo="Limite por mês" valor={c.limit} aoMudar={(limit) => muda({ limit })} placeholder="Sem limite" id="cat-limite" />}
-        <fieldset>
-          <legend className="mb-2 text-[15px] font-medium">Cor</legend>
-          <div className="flex flex-wrap gap-1">
-            {Object.entries(CORES).map(([k, v], i) => (
-              <button key={k} type="button" aria-label={`Cor ${i + 1}`} aria-pressed={c.cor === k} onClick={() => muda({ cor: k })} className={`grid size-11 place-items-center rounded-full border-2 ${c.cor === k ? 'border-texto' : 'border-transparent'}`}><i className="size-7 rounded-full" style={{ background: v }} /></button>
-            ))}
-          </div>
-        </fieldset>
+        <EscolhaCor valor={c.cor} aoMudar={(cor) => muda({ cor })} />
         <fieldset>
           <legend className="mb-2 text-[15px] font-medium">Ícone</legend>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(48px,1fr))] gap-1">

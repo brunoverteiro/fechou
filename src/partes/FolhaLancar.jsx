@@ -1,21 +1,29 @@
 import { useState } from 'react'
 import { apagarFixa, apagarLancamento, criarLancamento, editarFixa, editarLancamento, editarParcelas, parcelas } from '../lib/acoes'
+import { faturaDe, venceEm } from '../lib/cartoes'
 import { pagavel } from '../lib/contas'
-import { diaDe, hoje, mesAtual, moeda, nomeMes } from '../lib/dinheiro'
+import { dataBR, diaDe, hoje, maiuscula, mesAtual, moeda, nomeMes, somaMes } from '../lib/dinheiro'
 import { useApp } from './contexto'
-import { Abas, Botao, Campo, CampoValor, Escolha, Folha, Selo } from './ui'
+import { Abas, Atalho, Botao, Campo, CampoValor, Escolha, Folha, Selo } from './ui'
 
 export const PAGAMENTOS = ['Pix', 'Crédito', 'Débito', 'Dinheiro', 'Boleto']
 
-export default function FolhaLancar({ item, inicial = {}, mesDaConta, aoFechar }) {
-  const { visao, itens, mes: mesAberto, setMes, salvar } = useApp()
+export default function FolhaLancar({ item, inicial = {}, mesDaConta, rascunho, aoFechar }) {
+  const { visao, itens, mes: mesAberto, setMes, salvar, abrir } = useApp()
   const mes = mesDaConta || mesAberto
   const fixa = item?.kind === 'fix'
   const temProximas = item?.of && item.n < item.of // parcela com outras depois dela
   const podeMarcar = item && pagavel(item)
   const deDivida = !!item?.debt // pagamento de dívida: tipo e categoria não mudam
-  const [f, setF] = useState(() => ({
-    type: item?.type || inicial.type || 'out', cents: item?.cents || 0, cat: item?.cat || '', desc: item?.desc || '', pay: item?.pay || 'Pix',
+  const ativos = Object.values(visao.cartoes).filter((c) => !c.off || c.id === item?.card)
+  // cartão sugerido: o da última compra
+  const cartaoPadrao = () => {
+    const ultima = Object.values(itens).filter((x) => x.card && ativos.some((c) => c.id === x.card)).sort((a, b) => (b.at || 0) - (a.at || 0))[0]
+    return ultima?.card || ativos[0]?.id || ''
+  }
+  const [f, setF] = useState(() => rascunho || ({
+    type: item?.type || inicial.type || 'out', cents: item?.cents || 0, cat: item?.cat || '', desc: item?.desc || '', pay: item?.pay || inicial.pay || 'Pix',
+    card: item ? item.card || '' : inicial.card || cartaoPadrao(), fat: (item?.kind === 'tx' && item.fatura) || '', // fat vazia = escolhida pela data
     data: item?.date || (mes === mesAtual() ? hoje() : `${mes}-01`), repete: inicial.repete || 'uma', vezes: '2', pg: !!item?.pg,
   }))
   const [erro, setErro] = useState('')
@@ -23,6 +31,12 @@ export default function FolhaLancar({ item, inicial = {}, mesDaConta, aoFechar }
   const cats = Object.values(visao.cats).filter((c) => c.type === f.type && (!c.off || c.id === f.cat))
   const nm = nomeMes(mes)
   const n = parcelas(f.vezes)
+  const noCredito = f.type === 'out' && f.pay === 'Crédito' && !deDivida
+  const cartao = noCredito ? visao.cartoes[f.card] : undefined
+  const automatica = cartao && f.data ? faturaDe(cartao, f.data) : ''
+  const fat = cartao ? f.fat || automatica : ''
+  const mensal = fixa || f.repete === 'mensal'
+  const faturas = automatica ? [...new Set([somaMes(automatica, -1), automatica, somaMes(automatica, 1), fat])].sort() : []
 
   async function fazer(acao, novoMes = mesAberto) {
     aoFechar()
@@ -33,8 +47,8 @@ export default function FolhaLancar({ item, inicial = {}, mesDaConta, aoFechar }
     if (!f.cents) return setErro('Digite o valor.')
     if (!f.cat) return setErro('Escolha uma categoria.')
     if (!f.data) return setErro('Escolha a data.')
-    const { pg, ...resto } = f
-    const campos = { ...resto, desc: f.desc.trim(), ...(podeMarcar ? { pg } : {}) }
+    const { pg, card, ...resto } = f
+    const campos = { ...resto, desc: f.desc.trim(), cartao, fat, ...(podeMarcar && !cartao ? { pg } : {}) }
     if (!item) return fazer(criarLancamento(campos), f.data.slice(0, 7))
     if (fixa) return fazer(editarFixa(itens, item, campos, mes, soEste))
     if (temProximas && !soEste) return fazer(editarParcelas(itens, item, campos))
@@ -60,9 +74,26 @@ export default function FolhaLancar({ item, inicial = {}, mesDaConta, aoFechar }
         </fieldset>}
         <Campo rotulo="Descrição (opcional)" value={f.desc} onChange={(e) => muda({ desc: e.target.value })} maxLength={80} autoComplete="off" placeholder="Ex.: compra da semana" id="descricao" />
         <div className="grid grid-cols-2 gap-3">
-          <Campo rotulo="Data" type="date" value={f.data} onChange={(e) => muda({ data: e.target.value })} id="data" />
-          <Escolha rotulo="Pagamento" opcoes={PAGAMENTOS.includes(f.pay) ? PAGAMENTOS : [f.pay, ...PAGAMENTOS]} value={f.pay} onChange={(e) => muda({ pay: e.target.value })} />
+          <Campo rotulo="Data" type="date" value={f.data} onChange={(e) => muda({ data: e.target.value, fat: '' })} id="data" />
+          <Escolha rotulo="Pagamento" opcoes={PAGAMENTOS.includes(f.pay) ? PAGAMENTOS : [f.pay, ...PAGAMENTOS]} value={f.pay} onChange={(e) => muda({ pay: e.target.value, ...(e.target.value === 'Crédito' && !f.card ? { card: cartaoPadrao(), fat: '' } : {}) })} id="pagamento" />
         </div>
+        {noCredito && (ativos.length ? (
+          <div className="grid gap-2">
+            <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2">
+              <Escolha rotulo="Cartão" opcoes={[...ativos.map((c) => [c.id, c.name]), ['', 'Sem cartão']]} value={f.card} onChange={(e) => muda({ card: e.target.value, fat: '' })} id="cartao" />
+              {cartao && fat && !mensal && <Escolha rotulo={f.repete === 'parcelado' ? 'Primeira fatura' : 'Fatura'} opcoes={faturas.map((m) => [m, `${maiuscula(nomeMes(m))}, dia ${diaDe(venceEm(cartao, m))}`])} value={fat} onChange={(e) => muda({ fat: e.target.value })} id="fatura" />}
+            </div>
+            <p className="text-sm text-fraco" role="status">
+              {!cartao ? 'Conta como gasto na data da compra, fora de qualquer fatura.'
+                : !fat ? 'Escolha a data para saber a fatura.'
+                : mensal ? `Entra todo mês na fatura. A de ${nomeMes(f.data)} vence em ${dataBR(venceEm(cartao, fat))}.`
+                : venceEm(cartao, fat) < hoje() && !item ? 'Essa fatura já venceu, então a compra entra como paga.'
+                : `Vence em ${dataBR(venceEm(cartao, fat))} e conta nos gastos de ${nomeMes(fat)}.`}
+            </p>
+          </div>
+        ) : (
+          <p className="text-sm text-fraco">Cadastre o cartão para esta compra entrar na fatura. <Atalho className="my-0! ml-1" onClick={() => abrir({ tipo: 'cartao', voltar: { tipo: 'lancar', item, inicial, mesDaConta, rascunho: f } })}>Cadastrar cartão</Atalho></p>
+        ))}
         {!item && (
           <div className="grid gap-3">
             <Abas nome="Repetição" opcoes={[['uma', 'Uma vez'], ['parcelado', 'Parcelado'], ['mensal', 'Todo mês']]} valor={f.repete} aoMudar={(repete) => muda({ repete })} />
@@ -71,7 +102,7 @@ export default function FolhaLancar({ item, inicial = {}, mesDaConta, aoFechar }
             {f.repete === 'mensal' && f.data && <p className="text-sm text-fraco">Entra sozinho em todos os meses, no dia {diaDe(f.data)}.</p>}
           </div>
         )}
-        {podeMarcar && (
+        {podeMarcar && !cartao && (
           <label className="flex min-h-12 items-center gap-3 font-medium">
             <input type="checkbox" checked={f.pg} onChange={(e) => muda({ pg: e.target.checked })} className="size-6 accent-marca" id="ja-paguei" /> {item.of ? 'Já paguei esta parcela' : 'Já paguei'}
           </label>

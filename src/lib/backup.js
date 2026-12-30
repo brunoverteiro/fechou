@@ -1,3 +1,4 @@
+import { venceEm } from './cartoes'
 import { emAberto, pagavel } from './contas'
 import { mesAtual, somaMes } from './dinheiro'
 
@@ -21,12 +22,13 @@ export function textoPlanilha(visao) {
   }
   const meses = new Set(visao.mesesComDados)
   for (const f of visao.fixas) for (let m = f.start; m <= (f.end && f.end < mesAtual() ? f.end : mesAtual()); m = somaMes(m, 1)) meses.add(m)
-  const linhas = [['Data', 'Tipo', 'Categoria', 'Descrição', 'Valor', 'Pagamento', 'Parcela', 'Situação']]
+  const linhas = [['Data', 'Tipo', 'Categoria', 'Descrição', 'Valor', 'Pagamento', 'Parcela', 'Situação', 'Vencimento da fatura']]
   for (const m of [...meses].sort())
     for (const x of visao.doMes(m).filter((x) => x.kind !== 'par').reverse())
       linhas.push([
         x.date.split('-').reverse().join('/'), x.type === 'in' ? 'Receita' : 'Gasto', visao.categoria(x.cat).name, x.desc,
-        (x.cents / 100).toFixed(2).replace('.', ','), x.pay, x.of ? `${x.n} de ${x.of}` : '', (x.kind === 'fix' && x.type === 'out') || pagavel(x) ? (emAberto(x, m) ? 'A pagar' : 'Paga') : '',
+        (x.cents / 100).toFixed(2).replace('.', ','), x.card ? `${x.pay} ${visao.cartoes[x.card].name}` : x.pay, x.of ? `${x.n} de ${x.of}` : '', (x.kind === 'fix' && x.type === 'out') || x.card || pagavel(x) ? (emAberto(x, m) ? 'A pagar' : 'Paga') : '',
+        x.card ? venceEm(visao.cartoes[x.card], m).split('-').reverse().join('/') : '',
       ])
   return '\ufeff' + linhas.map((l) => l.map(celula).join(';')).join('\r\n')
 }
@@ -40,10 +42,15 @@ export function lerBackup(texto) {
   const saida = {}
   for (const id in j.data) {
     const d = j.data[id]
-    if (!/^[tfcd]-[\w-]{1,60}$/.test(id) || !d) continue
+    if (!/^[tfcdk]-[\w-]{1,60}$/.test(id) || !d) continue
     if (d.kind === 'debt') {
       if (Number(d.total) > 0 && mes.test(d.start))
         saida[id] = { kind: 'debt', name: String(d.name).slice(0, 60), total: +d.total, paid0: +d.paid0 || 0, parc: +d.parc || 0, day: +d.day || 0, start: d.start, closed: !!d.closed, at: +d.at || 0 }
+      continue
+    }
+    const dia = (v) => Math.min(31, Math.max(1, Math.round(+v) || 1))
+    if (d.kind === 'card') {
+      saida[id] = { kind: 'card', name: String(d.name).slice(0, 30), fecha: dia(d.fecha), vence: dia(d.vence), limit: +d.limit || 0, cor: String(d.cor || 'cinza').slice(0, 20), off: !!d.off, at: +d.at || 0 }
       continue
     }
     if (d.type !== 'in' && d.type !== 'out') continue
@@ -54,6 +61,7 @@ export function lerBackup(texto) {
     }
     if (!(Number.isSafeInteger(d.cents) && d.cents > 0)) continue
     const base = { kind: d.kind, type: d.type, cents: d.cents, cat: String(d.cat), desc: String(d.desc || '').slice(0, 80), pay: String(d.pay || '').slice(0, 20), at: +d.at || 0 }
+    if (d.card && (d.kind === 'fix' ? [0, 1, 2].includes(d.fat) : mes.test(d.fat))) Object.assign(base, { card: String(d.card), fat: d.fat })
     if (d.kind === 'tx' && /^\d{4}-\d{2}-\d{2}$/.test(d.date))
       saida[id] = { ...base, date: d.date, ...(d.of ? { g: String(d.g), n: +d.n, of: +d.of } : {}), ...(d.debt ? { debt: String(d.debt) } : {}), ...(d.q ? { q: true } : {}), ...('pg' in d ? { pg: !!d.pg } : {}) }
     else if (d.kind === 'fix' && mes.test(d.start))

@@ -1,4 +1,4 @@
--- Controle de gastos: uma linha por lançamento, conta recorrente, dívida ou categoria.
+-- Controle de gastos: uma linha por lançamento, conta recorrente, dívida, cartão ou categoria.
 -- Cada pessoa só enxerga e altera as próprias linhas.
 create table if not exists public.itens (
   user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,

@@ -9,6 +9,7 @@ import { Logo } from './partes/Marca'
 import FolhaLancar from './partes/FolhaLancar'
 import FolhaCategoria from './partes/FolhaCategoria'
 import { FolhaDivida, FolhaPagar } from './partes/FolhaDivida'
+import { FolhaCartao, FolhaFatura } from './partes/FolhaCartao'
 import Login from './telas/Login'
 import Inicio from './telas/Inicio'
 import Extrato from './telas/Extrato'
@@ -39,6 +40,8 @@ function Painel({ usuario, demo = false, tema, aoSairDaDemo, verExemplo }) {
   const [aviso, setAviso] = useState(null)
   const relogio = useRef(0)
   const jaUsado = useRef(null)
+  const salvoEm = useRef(0)
+  const toque = useRef({ x: 0, y: 0 })
 
   // app aberto na virada do dia: atualiza as datas e acompanha a troca de mês
   useEffect(() => {
@@ -64,6 +67,7 @@ function Painel({ usuario, demo = false, tema, aoSairDaDemo, verExemplo }) {
   const salvar = useCallback(async ({ ch, msg }) => {
     if (jaUsado.current === itens) return // toque duplo: a tela ainda não mudou desde a última gravação
     jaUsado.current = itens
+    salvoEm.current = performance.now()
     try {
       const antes = await gravar(ch)
       avisar(msg, async () => {
@@ -73,6 +77,16 @@ function Painel({ usuario, demo = false, tema, aoSairDaDemo, verExemplo }) {
       avisar('Não salvou. Confira a internet e tente de novo.')
     }
   }, [gravar, avisar, itens])
+
+  // Toque duplo em Paguei: a lista sobe e o segundo toque cairia na conta de baixo. Ignora o que vem no mesmo ponto logo depois de salvar.
+  const conferirToque = (e) => {
+    if (!e.detail) return // teclado
+    const { x, y } = toque.current
+    if (e.timeStamp - salvoEm.current < 400 && Math.hypot(e.clientX - x, e.clientY - y) < 24) {
+      e.preventDefault()
+      e.stopPropagation()
+    } else toque.current = { x: e.clientX, y: e.clientY }
+  }
 
   const ir = (t) => { setFiltroCat(''); irPara(t) }
   const verCategoria = (id) => { setFiltroCat(id); if (id) irPara('extrato') }
@@ -91,6 +105,7 @@ function Painel({ usuario, demo = false, tema, aoSairDaDemo, verExemplo }) {
 
   return (
     <Contexto.Provider value={{ visao, itens: itens || {}, mes, setMes, ir, abrir: setFolha, salvar, avisar, filtroCat, verCategoria, usuario, demo, sair, tema, verExemplo }}>
+      <div className="contents" onClickCapture={conferirToque}>
       <div className="mx-auto max-w-[1240px] lg:grid lg:grid-cols-[232px_minmax(0,1fr)]">
         <aside className="sticky top-0 hidden h-dvh flex-col gap-1 px-4 py-6 lg:flex">
           <div className="mb-6 px-1"><Logo /></div>
@@ -136,6 +151,8 @@ function Painel({ usuario, demo = false, tema, aoSairDaDemo, verExemplo }) {
       {folha?.tipo === 'lancar' && <FolhaLancar key={folha.item?.id || 'novo'} {...folha} aoFechar={fechar} />}
       {folha?.tipo === 'divida' && <FolhaDivida key={folha.id || 'nova'} {...folha} aoFechar={fechar} />}
       {folha?.tipo === 'pagar' && <FolhaPagar key={folha.id} {...folha} aoFechar={fechar} />}
+      {folha?.tipo === 'cartao' && <FolhaCartao key={folha.id || 'novo'} {...folha} aoFechar={fechar} />}
+      {folha?.tipo === 'fatura' && <FolhaFatura key={folha.id + folha.mes} {...folha} aoFechar={fechar} />}
       {folha?.tipo === 'categoria' && <FolhaCategoria key={folha.id || 'nova'} {...folha} aoFechar={fechar} />}
 
       {aviso && (
@@ -144,6 +161,7 @@ function Painel({ usuario, demo = false, tema, aoSairDaDemo, verExemplo }) {
           {aviso.desfazer && <button type="button" onClick={aviso.desfazer} className="min-h-11 shrink-0 rounded-xl px-3 font-semibold underline">Desfazer</button>}
         </div>
       )}
+      </div>
     </Contexto.Provider>
   )
 }
